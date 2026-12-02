@@ -57,6 +57,7 @@ export function bindSubmission(complex: ComplexId, signal: AbortSignal): void {
       button.disabled = true;
       button.textContent = "보내는 중…";
       feedback.textContent = "사진과 내용을 안전하게 보관하고 있어요.";
+      feedback.scrollIntoView({ block: "nearest" });
       void (async () => {
         try {
           const receipt = await submit(data);

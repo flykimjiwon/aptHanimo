@@ -23,6 +23,20 @@ bun start
 
 `bun run smoke`는 빌드된 네 페이지·전체 정적 파일·캐시·오류 응답과 실제 WebSocket 통신을 자체 임시 서버로 검사한다. 기존 5178 서버와 함께 실행할 수 있으며 성공·실패 후 테스트 서버를 정리한다. 현재 HTTP62·WebSocket6이며 브라우저 렌더링 검사는 아니다. `bun run smoke --help`, [환경변수·CI·실행본 확인](docs/VERIFICATION_2026-10-12.md)을 참고한다.
 
+### 사진 제보 브라우저 회귀 (로컬 전용)
+
+`bun run build` 후 Node.js와 Playwright의 Chromium으로 실행한다(검증 환경: Node.js 26.12.1, Playwright 1.65.1).
+Playwright는 별도 테스트 도구 디렉터리에 설치하고, 이 저장소의 의존성이나 lockfile은 변경하지 않는다.
+`PLAYWRIGHT_TEST_MODULE`에 그 디렉터리의 `node_modules/playwright/test.js` 절대 경로를 지정한다.
+
+```sh
+PLAYWRIGHT_TEST_MODULE=/absolute/path/to/node_modules/playwright/test.js \
+  node scripts/smoke-mobile-community.mjs
+```
+
+390×844 터치 에뮬레이션에서 정상 접수와 연결 실패 후 재시도를 각각 실행하고, 1280×900에서 정상 흐름을 다시 확인한다.
+각 흐름은 합성 PNG·임시 loopback 서버·임시 SQLite만 사용한다. 필요하면 `HANBAKWI_MOBILE_EVIDENCE`에 별도 출력 경로를 지정해 스크린샷을 남긴다(동영상 없음). 실기 카메라·사진 선택기는 검증하지 않는다.
+
 ## 기존 생활권 앱 구현 (`/world.html`)
 
 - 실제 좌표·동 외곽선·OSM 도로·SRTM 고도를 쓰는 단지 중심 1.3km 월드 3개.
