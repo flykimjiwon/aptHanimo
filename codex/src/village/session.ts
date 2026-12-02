@@ -179,11 +179,7 @@ export class VillageSession {
     this.view.labelsVisible = this.view.host.clientWidth >= 700 || this.view.camera.zoom >= 2;
     const p = this.actor.position,
       center = new Vector3(p.x, p.y + 2, p.z);
-    this.occlusion.update(
-      this.view.camera.position,
-      this.view.following ? center : this.view.camera.position,
-      1,
-    );
+    this.occlusion.update(this.view.camera, this.view.following ? center : null, 1);
     if (this.routeVersion !== this.actor.routeVersion) {
       this.routeVersion = this.actor.routeVersion;
       this.route.show(this.actor.route.length ? [[p.x, p.z], ...this.actor.route] : []);

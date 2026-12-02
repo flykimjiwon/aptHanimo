@@ -1,4 +1,14 @@
-import { Box3, Group, Line, type Material, Mesh, Ray, Vector3 } from "three";
+import {
+  Box3,
+  Group,
+  Line,
+  type Material,
+  Mesh,
+  OrthographicCamera,
+  type PerspectiveCamera,
+  Ray,
+  Vector3,
+} from "three";
 
 type OccluderMaterial = {
   readonly material: Material;
@@ -16,6 +26,8 @@ export class BuildingOcclusion {
   private entries: readonly Occluder[] = [];
   private readonly ray = new Ray();
   private readonly hit = new Vector3();
+  private readonly eye = new Vector3();
+  private readonly direction = new Vector3();
 
   scan(root: Group): void {
     const entries: Occluder[] = [];
@@ -42,15 +54,32 @@ export class BuildingOcclusion {
     this.entries = entries;
   }
 
-  update(camera: Vector3, player: Vector3, delta: number): void {
+  update(
+    camera: OrthographicCamera | PerspectiveCamera | Vector3,
+    player: Vector3 | null,
+    delta: number,
+  ): void {
     const amount = Math.min(1, delta * 8);
-    const direction = new Vector3().subVectors(player, camera);
-    const playerDistance = direction.length();
-    this.ray.set(camera, direction.normalize());
+    let playerDistance = 0;
+    if (player !== null) {
+      if (camera instanceof Vector3) this.eye.copy(camera);
+      else camera.getWorldPosition(this.eye);
+      this.direction.subVectors(player, this.eye);
+      if (camera instanceof OrthographicCamera) {
+        // Start on the near plane at the player's screen position: these rays are parallel.
+        camera.getWorldDirection(this.ray.direction);
+        playerDistance = this.direction.dot(this.ray.direction) - camera.near;
+        this.ray.origin.copy(player).addScaledVector(this.ray.direction, -playerDistance);
+      } else {
+        playerDistance = this.direction.length();
+        this.ray.set(this.eye, this.direction.normalize());
+      }
+    }
     for (const entry of this.entries) {
-      const intersection = this.ray.intersectBox(entry.box, this.hit);
+      const intersection = playerDistance > 1 ? this.ray.intersectBox(entry.box, this.hit) : null;
       const blocksPlayer =
-        intersection !== null && camera.distanceTo(intersection) < playerDistance - 1;
+        intersection !== null &&
+        this.ray.origin.distanceToSquared(intersection) < (playerDistance - 1) ** 2;
       const fade = blocksPlayer ? 0.06 : 1;
       for (const state of entry.materials) {
         const target = state.opacity * fade;
