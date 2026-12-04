@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { complexSchema, filterSchema, submissionSchema } from "../community/schema";
+import { REFERENCE_WORLD_IDS } from "../worlds";
 import { normalizePhoto, PhotoInputError } from "./community-photo";
 import { CommunityCapacityError, type CommunityStore } from "./community-store";
 
@@ -11,7 +12,12 @@ export class CommunityApi {
   constructor(
     private readonly store: CommunityStore,
     private readonly publicOrigin: string | null = null,
+    // Published world ids; posts for anything else are refused.
+    private readonly worlds: ReadonlySet<string> = new Set(REFERENCE_WORLD_IDS),
   ) {}
+  private known(complex: string): boolean {
+    return this.worlds.has(complex);
+  }
   async handle(request: Request, address: string): Promise<Response> {
     const url = new URL(request.url),
       path = url.pathname;
@@ -33,7 +39,7 @@ export class CommunityApi {
         .positive()
         .safeParse(url.searchParams.get("before") ?? Number.MAX_SAFE_INTEGER);
       const filters = filterSchema.safeParse(Object.fromEntries(url.searchParams));
-      if (!complex.success || !before.success || !filters.success)
+      if (!complex.success || !this.known(complex.data) || !before.success || !filters.success)
         return fail("단지와 필터 조건을 다시 확인해 주세요.", 400);
       return json(this.store.feed(complex.data, before.data, filters.data));
     }
@@ -84,6 +90,8 @@ export class CommunityApi {
       const result = submissionSchema.safeParse(Object.fromEntries(form));
       if (!result.success)
         return fail("필수 항목과 글자 수를 확인해 주세요. 내용은 10~2,000자예요.", 400);
+      if (!this.known(result.data.complex))
+        return fail("아직 열리지 않은 동네예요. 동네를 다시 골라 주세요.", 400);
       if (
         result.data.observedOn > new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" })
       )

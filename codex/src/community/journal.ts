@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ComplexId } from "../complexes";
+import type { WorldId } from "../worlds";
 import { type Receipt, receiptSchema } from "./schema";
 
 export const CHECKS = [
@@ -20,8 +20,8 @@ const journalSchema = z.object({
   stamps: z.array(z.enum(["building", "arrival", "buddy"])).max(3),
 });
 const empty = () => journalSchema.parse({ checks: [], note: "", stamps: [] });
-const key = (complex: ComplexId) => `hanbakwi-village-field-v1:${complex}`;
-export function readJournal(complex: ComplexId) {
+const key = (complex: WorldId) => `hanbakwi-village-field-v1:${complex}`;
+export function readJournal(complex: WorldId) {
   try {
     const raw = localStorage.getItem(key(complex));
     return { value: raw ? journalSchema.parse(JSON.parse(raw)) : empty(), error: "" };
@@ -33,7 +33,7 @@ export function readJournal(complex: ComplexId) {
     };
   }
 }
-export function saveJournal(complex: ComplexId, value: z.infer<typeof journalSchema>): boolean {
+export function saveJournal(complex: WorldId, value: z.infer<typeof journalSchema>): boolean {
   try {
     localStorage.setItem(key(complex), JSON.stringify(journalSchema.parse(value)));
     return true;
@@ -42,7 +42,7 @@ export function saveJournal(complex: ComplexId, value: z.infer<typeof journalSch
     return false;
   }
 }
-export function markExplored(complex: ComplexId, stamp: keyof typeof STAMPS): void {
+export function markExplored(complex: WorldId, stamp: keyof typeof STAMPS): void {
   const { value, error } = readJournal(complex);
   if (error || value.stamps.includes(stamp)) return;
   if (saveJournal(complex, { ...value, stamps: [...value.stamps, stamp] }))

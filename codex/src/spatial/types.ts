@@ -50,6 +50,10 @@ export type SpatialWorld = {
   readonly buildings: readonly SpatialBuilding[];
   readonly paths: readonly SpatialPath[];
   readonly pois: readonly SpatialPOI[];
+  // Present on worlds generated from open data; reference worlds keep their boundary in research/.
+  readonly site?:
+    | { readonly ring: readonly XY[]; readonly source: string; readonly basis: string }
+    | undefined;
   readonly sources: readonly {
     readonly title: string;
     readonly url: string;

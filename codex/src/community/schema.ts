@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { worldIdSchema } from "../worlds";
 
 export const KINDS = {
   positive: "좋았던 점",
@@ -21,7 +22,8 @@ export const STATES = {
   resolved: "반영 완료",
   rejected: "비공개",
 } as const;
-export const complexSchema = z.enum(["xi", "haiver", "cherbo"]);
+// Any published world id. The server additionally checks the id against its world index.
+export const complexSchema = worldIdSchema;
 export const submissionSchema = z.object({
   complex: complexSchema,
   kind: z.enum(["positive", "caution", "correction", "photo", "request"]),

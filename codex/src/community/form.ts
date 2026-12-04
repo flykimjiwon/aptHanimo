@@ -1,9 +1,9 @@
-import type { ComplexId } from "../complexes";
 import { element } from "../village/shell";
+import type { WorldId } from "../worlds";
 import { errorMessage, submit } from "./api";
 import { saveReceipt } from "./journal";
 
-export function bindSubmission(complex: ComplexId, signal: AbortSignal): void {
+export function bindSubmission(complex: WorldId, signal: AbortSignal): void {
   const form = element("#c-submit", HTMLFormElement),
     feedback = element("#c-submit-status", HTMLElement);
   const preview = element("#c-preview", HTMLImageElement),

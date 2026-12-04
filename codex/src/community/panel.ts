@@ -1,7 +1,7 @@
 import "./community.css";
-import type { ComplexId } from "../complexes";
 import type { SpatialWorld } from "../spatial/types";
 import { element } from "../village/shell";
+import type { WorldId } from "../worlds";
 import { bindSubmission } from "./form";
 import { CHECKS, readJournal, saveJournal } from "./journal";
 import { Stories } from "./stories";
@@ -9,12 +9,12 @@ import { panelShell } from "./view";
 
 type Tab = "journal" | "stories" | "contribute";
 let current: {
-  readonly complex: ComplexId;
+  readonly complex: WorldId;
   readonly dialog: HTMLDialogElement;
   readonly events: AbortController;
   readonly open: (tab: Tab) => void;
 } | null = null;
-export function openCommunity(world: SpatialWorld, complex: ComplexId, tab: Tab): void {
+export function openCommunity(world: SpatialWorld, complex: WorldId, tab: Tab): void {
   if (current?.complex === complex) {
     current.open(tab);
     return;

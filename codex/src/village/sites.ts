@@ -13,13 +13,15 @@ const sourceSchema = z.object({
     }),
   }),
 });
+// The three reference worlds keep their research boundary here. Worlds generated from
+// open data carry their own boundary in `world.site` and need no entry.
 const sources: Readonly<Record<string, unknown>> = { haiver, xi, cherbo };
 
-export function siteFor(world: SpatialWorld): IslandSite {
+function referenceRing(world: SpatialWorld): XY[] {
   const source = sourceSchema.parse(sources[world.id]);
   const coordinates = source.body.data.groupPolygons[0]?.[0]?.[0];
   if (!coordinates) throw new RangeError(`Missing site boundary: ${world.id}`);
-  const ring: XY[] = coordinates.map((p) => [
+  return coordinates.map((p) => [
     Math.round(
       (p.x - world.origin.longitude) *
         111320 *
@@ -28,6 +30,9 @@ export function siteFor(world: SpatialWorld): IslandSite {
     ) / 100,
     Math.round(-(p.y - world.origin.latitude) * 111320 * 100) / 100,
   ]);
+}
+export function siteFor(world: SpatialWorld): IslandSite {
+  const ring = world.site ? world.site.ring : referenceRing(world);
   const bounds = {
     minX: Math.min(...ring.map((p) => p[0])),
     maxX: Math.max(...ring.map((p) => p[0])),

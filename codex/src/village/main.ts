@@ -2,6 +2,8 @@ import "./village.css";
 import { markExplored } from "../community/journal";
 import { PALETTES } from "../island/palettes";
 import { loadSpatial } from "../spatial/load";
+import type { SpatialWorld } from "../spatial/types";
+import { loadWorldIndex, REFERENCE_WORLD_IDS, type WorldEntry, worldFacts } from "../worlds";
 import { bindNeighborhood } from "./neighborhood";
 import { poseSchema, preferenceSchema, preferenceUrl, readPreferences } from "./options";
 import { bindPad } from "./pad";
@@ -16,7 +18,8 @@ element(".v-stage", HTMLElement).before(play);
 play.append(element(".v-stage", HTMLElement), element(".v-bottom", HTMLElement));
 let preferences = readPreferences(new URL(location.href));
 let session: VillageSession | null = null,
-  revision = 0;
+  revision = 0,
+  entries: readonly WorldEntry[] = [];
 const events = new AbortController(),
   app = element("#app", HTMLDivElement);
 const dialog = element("#v-settings", HTMLDialogElement),
@@ -32,8 +35,88 @@ function sync(): void {
       b.setAttribute("aria-pressed", String(b.dataset[field] === preferences[field]));
     });
   element("#v-complex", HTMLSelectElement).value = preferences.complex;
-  element("#v-legacy", HTMLAnchorElement).href = `/world.html?complex=${preferences.complex}`;
+  // The older life-zone map only exists for the three reference complexes.
+  const legacy = element("#v-legacy", HTMLAnchorElement);
+  legacy.hidden = !REFERENCE_WORLD_IDS.includes(preferences.complex);
+  legacy.href = `/world.html?complex=${legacy.hidden ? "xi" : preferences.complex}`;
+  const entry = entries.find((candidate) => candidate.id === preferences.complex);
+  element("#v-facts", HTMLElement).textContent = entry ? worldFacts(entry) : "";
+  for (const row of document.querySelectorAll<HTMLTableRowElement>("#v-compare-rows tr"))
+    row.toggleAttribute("data-current", row.dataset.world === preferences.complex);
   history.replaceState(history.state, "", preferenceUrl(new URL(location.href), preferences));
+}
+// Lists every published world. Without the index the three built-in options stay.
+async function listWorlds(): Promise<void> {
+  try {
+    entries = (await loadWorldIndex()).worlds;
+  } catch (error: unknown) {
+    if (!(error instanceof Error)) throw error;
+    entries = [];
+    return;
+  }
+  const select = element("#v-complex", HTMLSelectElement);
+  select.replaceChildren();
+  for (const [basis, label] of [
+    ["reference", "처음 만든 동네"],
+    ["open", "공개 지도로 만든 동네"],
+  ] as const) {
+    const group = document.createElement("optgroup");
+    group.label = label;
+    for (const entry of entries.filter((candidate) => candidate.basis === basis))
+      group.append(new Option(`${entry.name} · ${entry.district}`, entry.id));
+    if (group.childElementCount > 0) select.append(group);
+  }
+  if (!entries.some((entry) => entry.id === preferences.complex))
+    preferences = preferenceSchema.parse({ ...preferences, complex: "xi" });
+  const cell = (text: string): HTMLTableCellElement => {
+    const td = document.createElement("td");
+    td.textContent = text;
+    return td;
+  };
+  const place = (near: { name: string; metres: number } | undefined): string =>
+    near ? `${near.name} ${near.metres.toLocaleString("ko-KR")}m` : "자료 없음";
+  element("#v-compare-rows", HTMLElement).replaceChildren(
+    ...entries.map((entry) => {
+      const row = document.createElement("tr"),
+        name = document.createElement("th"),
+        go = document.createElement("button");
+      name.scope = "row";
+      name.textContent = `${entry.name} · ${entry.district}`;
+      go.type = "button";
+      go.dataset.visit = entry.id;
+      go.textContent = "가 보기";
+      go.setAttribute("aria-label", `${entry.name} 가 보기`);
+      const action = document.createElement("td");
+      action.append(go);
+      row.dataset.world = entry.id;
+      row.append(
+        name,
+        cell(entry.households > 0 ? entry.households.toLocaleString("ko-KR") : "기록 없음"),
+        cell(entry.buildings > 0 ? String(entry.buildings) : "기록 없음"),
+        cell(/^\d{4}/.exec(entry.approved)?.[0] ?? "기록 없음"),
+        cell(place(entry.near.station)),
+        cell(place(entry.near.school)),
+        action,
+      );
+      return row;
+    }),
+  );
+}
+function describeSources(world: SpatialWorld): void {
+  const entry = entries.find((candidate) => candidate.id === world.id),
+    basis = element("#v-basis", HTMLElement),
+    credit = element("#v-credit", HTMLElement);
+  const cores = world.buildings.filter((building) => building.kind === "core").length;
+  if (world.site) {
+    basis.textContent = `단지 경계와 ${cores}개 동 윤곽은 OpenStreetMap 자료를 그대로 썼어요. 현장이나 위성 화면과 대조하지 않았고${entry && entry.buildings > 0 ? `, 서울시 기록의 동 수는 ${entry.buildings}개예요` : ""}. 층수 자료가 없는 건물은 3층 높이로 그렸어요.`;
+    credit.textContent =
+      "단지 경계·건물·길 © OpenStreetMap contributors / ODbL 1.0 · 단지 정보: 서울특별시 공동주택 아파트 정보(공공누리 1유형) · 지형 Mapzen/Tilezen Terrarium";
+  } else {
+    // The model follows the map; where the Seoul record counts buildings differently, say so.
+    basis.textContent = `단지 윤곽과 동 배치는 기존 지도 자료를 사용해요. 왕십리자이는 2026년 10월 12일 위성 화면과 대조했어요. 다른 두 단지는 이번에 위성 화면을 새로 대조하지 않았어요.${entry && entry.buildings > 0 && entry.buildings !== cores ? ` 모형은 ${cores}개 동이고 서울시 기록의 동 수는 ${entry.buildings}개예요.` : ""}`;
+    credit.textContent =
+      "단지 지도: 호갱노노 · 단지 정보: 서울특별시 공동주택 아파트 정보(공공누리 1유형) · 길 © OpenStreetMap contributors / ODbL 1.0 · 지형 Mapzen/Tilezen Terrarium";
+  }
 }
 async function openComplex(): Promise<void> {
   const current = ++revision;
@@ -53,6 +136,7 @@ async function openComplex(): Promise<void> {
     session = new VillageSession(world, preferences);
     refreshNeighborhood();
     element("#v-title", HTMLElement).textContent = world.name;
+    describeSources(world);
     document.title = `${world.name} · 한바퀴`;
     loading.hidden = true;
     element(".v-bottom", HTMLElement).inert = false;
@@ -103,6 +187,12 @@ app.addEventListener(
     const pose = poseSchema.safeParse(button.dataset.pose);
     if (pose.success) {
       session?.setPose(pose.data);
+      return;
+    }
+    if (button.dataset.visit) {
+      preferences = preferenceSchema.parse({ ...preferences, complex: button.dataset.visit });
+      void openComplex();
+      element(".v-intro", HTMLElement).scrollIntoView({ block: "start" });
       return;
     }
     if (button.dataset.building) {
@@ -188,4 +278,4 @@ window.addEventListener(
 window.addEventListener("pageshow", (e) => {
   if (e.persisted) location.reload();
 });
-void openComplex();
+void listWorlds().then(openComplex);

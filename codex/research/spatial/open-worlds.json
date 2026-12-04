@@ -1,0 +1,389 @@
+{
+  "generator": "scripts/build-world.ts",
+  "worlds": {
+    "a10027920": {
+      "catalogId": "A10027920",
+      "name": "텐즈힐1단지",
+      "built": "2026-12-04",
+      "boundary": "https://www.openstreetmap.org/way/641456395",
+      "osmBase": "2026-12-04T05:54:05Z",
+      "quality": {
+        "officialBuildings": 18,
+        "coreBuildings": 21,
+        "named": 21,
+        "heightTagged": 21,
+        "boundaryName": "왕십리뉴타운1구역텐즈힐아파트",
+        "boundaryBasis": "contains",
+        "nameScore": 0.29,
+        "siteArea": 82864
+      },
+      "raw": [
+        {
+          "file": "raw/open/a10027920-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "660382855ae060fd68baaf95e76b14182e3ac5e35abb1dc63fd139721d6e5261",
+          "bytes": 489509
+        },
+        {
+          "file": "raw/open/a10027920-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "f88a28a40d661928c148cbca08fee63189e4866e5a1fb14d760f5957197432b0",
+          "bytes": 8410
+        },
+        {
+          "file": "raw/open/terrarium-z14-13972-6344.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13972/6344.png",
+          "sha256": "4aba59cee96a7d93d33c0bf917191e6b1118aec9eb894aae34ca48057a0da079",
+          "bytes": 81282
+        },
+        {
+          "file": "raw/open/terrarium-z14-13973-6344.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13973/6344.png",
+          "sha256": "0bcc3111b9aad2cd14b4bcab851d36d64c0adf3452fd121a8752016265405fb7",
+          "bytes": 73306
+        }
+      ]
+    },
+    "a13373301": {
+      "catalogId": "A13373301",
+      "name": "텐즈힐2구역",
+      "built": "2026-12-04",
+      "boundary": "https://www.openstreetmap.org/way/336935173",
+      "osmBase": "2026-12-04T05:54:58Z",
+      "quality": {
+        "officialBuildings": 13,
+        "coreBuildings": 14,
+        "named": 14,
+        "heightTagged": 14,
+        "boundaryName": "왕십리뉴타운2구역텐즈힐아파트",
+        "boundaryBasis": "contains",
+        "nameScore": 0.58,
+        "siteArea": 60965
+      },
+      "raw": [
+        {
+          "file": "raw/open/a13373301-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "8cf3e4a4f7e76f792982970b00b349001fc40d25484ff4872d57713b0bd13e30",
+          "bytes": 399652
+        },
+        {
+          "file": "raw/open/a13373301-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "09c6d50e0e85524809f3ac74afd65e2c64f5dc54c97b52571471ac23c6fd175f",
+          "bytes": 5096
+        },
+        {
+          "file": "raw/open/terrarium-z14-13972-6344.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13972/6344.png",
+          "sha256": "4aba59cee96a7d93d33c0bf917191e6b1118aec9eb894aae34ca48057a0da079",
+          "bytes": 81282
+        },
+        {
+          "file": "raw/open/terrarium-z14-13973-6344.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13973/6344.png",
+          "sha256": "0bcc3111b9aad2cd14b4bcab851d36d64c0adf3452fd121a8752016265405fb7",
+          "bytes": 73306
+        }
+      ]
+    },
+    "a10027602": {
+      "catalogId": "A10027602",
+      "name": "신금호파크자이아파트",
+      "built": "2026-12-04",
+      "boundary": "https://www.openstreetmap.org/way/420108606",
+      "osmBase": "2026-12-04T05:57:04Z",
+      "quality": {
+        "officialBuildings": 10,
+        "coreBuildings": 10,
+        "named": 10,
+        "heightTagged": 10,
+        "boundaryName": "신금호파크자이아파트",
+        "boundaryBasis": "contains",
+        "nameScore": 1,
+        "siteArea": 51357
+      },
+      "raw": [
+        {
+          "file": "raw/open/a10027602-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "2bad353f084697fbb2f6320a003065335558364bff754efe67f1583060b2cf9f",
+          "bytes": 209436
+        },
+        {
+          "file": "raw/open/a10027602-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "f0c9ded03bb75c2af08ae9bbbe0f0858785ffb6368fc22329d2962cbd39c0849",
+          "bytes": 5891
+        },
+        {
+          "file": "raw/open/terrarium-z14-13972-6345.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13972/6345.png",
+          "sha256": "857263442dbb82d4e26c8cc5d8a2132ed8f96fdbd656107199343d2d220a14d5",
+          "bytes": 89767
+        }
+      ]
+    },
+    "a10026207": {
+      "catalogId": "A10026207",
+      "name": "서울숲리버뷰자이아파트",
+      "built": "2026-12-04",
+      "boundary": "https://www.openstreetmap.org/way/472826085",
+      "osmBase": "2026-12-04T05:58:01Z",
+      "quality": {
+        "officialBuildings": 7,
+        "coreBuildings": 7,
+        "named": 7,
+        "heightTagged": 7,
+        "boundaryName": "서울숲 리버뷰 자이 아파트",
+        "boundaryBasis": "contains",
+        "nameScore": 1,
+        "siteArea": 39275
+      },
+      "raw": [
+        {
+          "file": "raw/open/a10026207-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "c0d8d0d1b93aad43c8569bf219bd5ad5a70b2429e1cb276108e309d81121ab5e",
+          "bytes": 172181
+        },
+        {
+          "file": "raw/open/a10026207-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "2c4126edb7e671075bd64fca3f48d4f36d866ec16fcd079b327758d7e82bda24",
+          "bytes": 7718
+        },
+        {
+          "file": "raw/open/terrarium-z14-13973-6345.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13973/6345.png",
+          "sha256": "114bfa2102d305416a4fa994715a5c5f1c14326570a3f45eb34d6005fc2de395",
+          "bytes": 86224
+        }
+      ]
+    },
+    "a10026881": {
+      "catalogId": "A10026881",
+      "name": "서울역센트럴자이아파트",
+      "built": "2026-12-04",
+      "boundary": "https://www.openstreetmap.org/way/464239545",
+      "osmBase": "2026-12-04T05:59:05Z",
+      "quality": {
+        "officialBuildings": 14,
+        "coreBuildings": 14,
+        "named": 14,
+        "heightTagged": 14,
+        "boundaryName": "서울역센트럴자이아파트",
+        "boundaryBasis": "contains",
+        "nameScore": 1,
+        "siteArea": 57187
+      },
+      "raw": [
+        {
+          "file": "raw/open/a10026881-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "f37cc8b3a06ae10174f189160eb54e3397d94d0f2358115608b8d8ad71209449",
+          "bytes": 630134
+        },
+        {
+          "file": "raw/open/a10026881-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "8b2e13d91cdb6d29393223d14f15c6c1b5672a71f6ffd10e24e06ec82ed6c947",
+          "bytes": 9353
+        },
+        {
+          "file": "raw/open/terrarium-z14-13970-6345.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13970/6345.png",
+          "sha256": "1657590cf22e7ace923ee7f00e581f024a3148609a6e28a64391cdb63fdcdc3d",
+          "bytes": 92110
+        }
+      ]
+    },
+    "a13302206": {
+      "catalogId": "A13302206",
+      "name": "왕십리풍림아이원",
+      "built": "2026-12-04",
+      "boundary": "https://www.openstreetmap.org/way/229028637",
+      "osmBase": "2026-12-04T06:00:06Z",
+      "quality": {
+        "officialBuildings": 15,
+        "coreBuildings": 15,
+        "named": 15,
+        "heightTagged": 15,
+        "boundaryName": "풍림아이원아파트",
+        "boundaryBasis": "contains",
+        "nameScore": 0.79,
+        "siteArea": 29452
+      },
+      "raw": [
+        {
+          "file": "raw/open/a13302206-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "b03d65f75bbf3b6a353eda8e17888c65a9b1860ec1fa6e28cc891419cefe0ff8",
+          "bytes": 218678
+        },
+        {
+          "file": "raw/open/a13302206-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "077bd295a338443d3be25358654690af18c1d9a4c4fb606f5835af1d2b90f82b",
+          "bytes": 9821
+        },
+        {
+          "file": "raw/open/terrarium-z14-13972-6344.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13972/6344.png",
+          "sha256": "4aba59cee96a7d93d33c0bf917191e6b1118aec9eb894aae34ca48057a0da079",
+          "bytes": 81282
+        },
+        {
+          "file": "raw/open/terrarium-z14-13972-6345.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13972/6345.png",
+          "sha256": "857263442dbb82d4e26c8cc5d8a2132ed8f96fdbd656107199343d2d220a14d5",
+          "bytes": 89767
+        },
+        {
+          "file": "raw/open/terrarium-z14-13973-6344.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13973/6344.png",
+          "sha256": "0bcc3111b9aad2cd14b4bcab851d36d64c0adf3452fd121a8752016265405fb7",
+          "bytes": 73306
+        },
+        {
+          "file": "raw/open/terrarium-z14-13973-6345.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13973/6345.png",
+          "sha256": "114bfa2102d305416a4fa994715a5c5f1c14326570a3f45eb34d6005fc2de395",
+          "bytes": 86224
+        }
+      ]
+    },
+    "a10026988": {
+      "catalogId": "A10026988",
+      "name": "트리마제",
+      "built": "2026-12-04",
+      "boundary": "https://www.openstreetmap.org/way/601252646",
+      "osmBase": "2026-12-04T06:02:09Z",
+      "quality": {
+        "officialBuildings": 4,
+        "coreBuildings": 4,
+        "named": 4,
+        "heightTagged": 4,
+        "boundaryName": "서울숲트리마제",
+        "boundaryBasis": "contains",
+        "nameScore": 0.75,
+        "siteArea": 31661
+      },
+      "raw": [
+        {
+          "file": "raw/open/a10026988-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "64d57385a83b155805a559d9175e5ef30b20bd340625c4fcf6cb366596f54201",
+          "bytes": 111977
+        },
+        {
+          "file": "raw/open/a10026988-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "e005f829cbf57c155f5b4a1e6c6aa4dd57586a09c3dc43144855970573b45e89",
+          "bytes": 3676
+        },
+        {
+          "file": "raw/open/terrarium-z14-13973-6346.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13973/6346.png",
+          "sha256": "4201ee9e834e6c705357e80b74b391b12f43c067c91361f50a3b82d85007850f",
+          "bytes": 73601
+        },
+        {
+          "file": "raw/open/terrarium-z14-13974-6346.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13974/6346.png",
+          "sha256": "4753ef17a34621c3ffcccf907a4945ddd411fe3026f3d14967beec438e774f3e",
+          "bytes": 67864
+        }
+      ]
+    }
+  },
+  "referencePlaces": {
+    "xi": {
+      "osmBase": "2026-12-04T06:14:19Z",
+      "near": {
+        "station": {
+          "name": "행당",
+          "metres": 569
+        },
+        "school": {
+          "name": "금북초등학교",
+          "metres": 360
+        },
+        "park": {
+          "name": "미소어린이공원",
+          "metres": 98
+        },
+        "mart": {
+          "name": "헬스디씨마트",
+          "metres": 476
+        }
+      },
+      "raw": [
+        {
+          "file": "raw/open/xi-places.json",
+          "url": "Overpass API: named places around the world origin",
+          "sha256": "f856168628a280d6e3db5a3354000d01a9b4d05b34a82d2573b9d6b5c138094f",
+          "bytes": 38807
+        }
+      ]
+    },
+    "haiver": {
+      "osmBase": "2026-12-04T06:15:21Z",
+      "near": {
+        "station": {
+          "name": "신당",
+          "metres": 531
+        },
+        "school": {
+          "name": "신당초등학교",
+          "metres": 311
+        },
+        "park": {
+          "name": "미소어린이공원",
+          "metres": 160
+        },
+        "mart": {
+          "name": "하임마트",
+          "metres": 526
+        }
+      },
+      "raw": [
+        {
+          "file": "raw/open/haiver-places.json",
+          "url": "Overpass API: named places around the world origin",
+          "sha256": "e6fdc6dd915b17bad353097b0e1f7d5e2ca87bf3ddadc77cb02733bbdc3b2334",
+          "bytes": 41975
+        }
+      ]
+    },
+    "cherbo": {
+      "osmBase": "2026-12-04T06:15:21Z",
+      "near": {
+        "station": {
+          "name": "왕십리",
+          "metres": 453
+        },
+        "school": {
+          "name": "서울행당초등학교",
+          "metres": 218
+        },
+        "park": {
+          "name": "한신아파트놀이터",
+          "metres": 216
+        },
+        "mart": {
+          "name": "E-편한마트",
+          "metres": 188
+        }
+      },
+      "raw": [
+        {
+          "file": "raw/open/cherbo-places.json",
+          "url": "Overpass API: named places around the world origin",
+          "sha256": "c4aa038c77b5c3cd967d50d2214394667bb46d80b84cf6fd9356c31119f55aa2",
+          "bytes": 35215
+        }
+      ]
+    }
+  }
+}

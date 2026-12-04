@@ -8,9 +8,10 @@
     "build": "tsc --noEmit && vite build && bun scripts/compress.mjs",
     "start": "bun server.ts",
     "check": "tsc --noEmit",
-    "lint": "biome check src server.ts scripts/smoke-*.mjs scripts/community-moderate.ts",
+    "lint": "biome check src server.ts scripts/smoke-*.mjs scripts/community-moderate.ts scripts/build-world.ts",
     "smoke": "bun scripts/smoke-server.mjs",
-    "community:moderate": "bun scripts/community-moderate.ts"
+    "community:moderate": "bun scripts/community-moderate.ts",
+    "world:build": "bun scripts/build-world.ts"
   },
   "dependencies": {
     "ky": "^2.2.0",

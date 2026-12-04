@@ -4,11 +4,23 @@ import { z } from "zod";
 import { incomingSchema, type Peer } from "./src/protocol";
 import { CommunityApi } from "./src/server/community-api";
 import { communityOrigin, openCommunityStore } from "./src/server/community-runtime";
+import { REFERENCE_WORLD_IDS, worldIndexSchema } from "./src/worlds";
 
 type Session = { id: string; room: string; ip: string; last: number; peer: Peer };
 const sessions = new Map<string, ServerWebSocket<Session>>();
 const root = resolve(import.meta.dir, "dist");
-const community = new CommunityApi(openCommunityStore(), communityOrigin());
+// The built world index decides which complexes accept neighbourhood posts. It is read once:
+// the id list and GET /api/worlds always agree, and adding a world means build + restart.
+const indexFile = Bun.file(resolve(root, "worlds/index.json"));
+const worldIndex = (await indexFile.exists())
+  ? worldIndexSchema.safeParse(await indexFile.json().catch(() => null))
+  : null;
+if (worldIndex && !worldIndex.success)
+  console.error("World index is invalid; only the reference worlds accept posts");
+const worlds = new Set<string>(
+  worldIndex?.success ? worldIndex.data.worlds.map((world) => world.id) : REFERENCE_WORLD_IDS,
+);
+const community = new CommunityApi(openCommunityStore(), communityOrigin(), worlds);
 const configuration = z
   .object({
     port: z
@@ -44,6 +56,10 @@ const server = Bun.serve<Session>({
         );
       }
     }
+    if (url.pathname === "/api/worlds" && request.method === "GET")
+      return worldIndex?.success
+        ? Response.json(worldIndex.data, { headers: { "Cache-Control": "no-cache" } })
+        : new Response("Not found", { status: 404 });
     if (url.pathname === "/presence") {
       const origin = request.headers.get("origin");
       if (origin && (!URL.canParse(origin) || new URL(origin).host !== url.host))

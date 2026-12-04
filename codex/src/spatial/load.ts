@@ -1,7 +1,7 @@
 import ky from "ky";
 import { z } from "zod";
-import type { ComplexId } from "../complexes";
 import { SpatialLoadError } from "../world-errors";
+import { worldIdSchema } from "../worlds";
 import type { SpatialWorld } from "./types";
 
 const finiteNumber = z.number().finite();
@@ -63,6 +63,13 @@ export const spatialWorldSchema: z.ZodType<SpatialWorld> = z.object({
   buildings: z.array(buildingSchema),
   paths: z.array(pathSchema),
   pois: z.array(poiSchema),
+  site: z
+    .object({
+      ring: z.array(xySchema).min(4),
+      source: z.string().url(),
+      basis: z.string().min(1),
+    })
+    .optional(),
   sources: z.array(sourceSchema).min(1),
 });
 
@@ -70,10 +77,14 @@ export function parseSpatial(input: unknown): SpatialWorld {
   return spatialWorldSchema.parse(input);
 }
 
-export async function loadSpatial(id: ComplexId): Promise<SpatialWorld> {
+export async function loadSpatial(id: string): Promise<SpatialWorld> {
   try {
+    if (!worldIdSchema.safeParse(id).success) throw new SyntaxError(`Invalid world id: ${id}`);
     const input = await ky.get(`/worlds/${id}.json`, { retry: 2, timeout: 15_000 }).json<unknown>();
-    return parseSpatial(input);
+    const world = parseSpatial(input);
+    // The file must be the world that was asked for; its id is used in links and storage keys.
+    if (world.id !== id) throw new SyntaxError(`World id mismatch: ${id}`);
+    return world;
   } catch (error) {
     if (!(error instanceof Error)) throw error;
     throw new SpatialLoadError(

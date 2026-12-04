@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { worldIdSchema } from "../worlds";
 
 export const BUDDIES = { round: "동글 친구", clay: "점토 친구", facet: "종이접기 친구" } as const;
 export const SPECIES = { cat: "고양이", bunny: "토끼", bear: "곰", dog: "강아지" } as const;
@@ -15,7 +16,7 @@ export type Species = keyof typeof SPECIES;
 export type Pose = keyof typeof POSES;
 export const poseSchema = z.enum(["auto", "wave", "talk", "happy", "think", "sit"]);
 export const preferenceSchema = z.object({
-  complex: z.enum(["xi", "haiver", "cherbo"]).catch("xi"),
+  complex: worldIdSchema.catch("xi"),
   theme: z.enum(["garden", "clay", "dusk"]).catch("garden"),
   buddy: z.enum(["round", "clay", "facet"]).catch("round"),
   species: z.enum(["cat", "bunny", "bear", "dog"]).catch("cat"),

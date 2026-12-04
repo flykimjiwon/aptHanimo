@@ -1,0 +1,315 @@
+{
+  "updated": "2026-12-04",
+  "worlds": [
+    {
+      "id": "xi",
+      "name": "왕십리자이",
+      "district": "성동구",
+      "address": "성동구 난계로 100",
+      "households": 713,
+      "buildings": 6,
+      "approved": "2017-07-28",
+      "basis": "reference",
+      "coreBuildings": 7,
+      "catalogId": "A10026900",
+      "checked": "2026-10-11",
+      "near": {
+        "station": {
+          "name": "행당",
+          "metres": 569
+        },
+        "school": {
+          "name": "금북초등학교",
+          "metres": 360
+        },
+        "park": {
+          "name": "미소어린이공원",
+          "metres": 98
+        },
+        "mart": {
+          "name": "헬스디씨마트",
+          "metres": 476
+        }
+      }
+    },
+    {
+      "id": "haiver",
+      "name": "래미안신당하이베르",
+      "district": "중구",
+      "address": "중구 퇴계로90길 74",
+      "households": 784,
+      "buildings": 15,
+      "approved": "2011-10-28",
+      "basis": "reference",
+      "coreBuildings": 15,
+      "catalogId": "A10078901",
+      "checked": "2026-10-11",
+      "near": {
+        "station": {
+          "name": "신당",
+          "metres": 531
+        },
+        "school": {
+          "name": "신당초등학교",
+          "metres": 311
+        },
+        "park": {
+          "name": "미소어린이공원",
+          "metres": 160
+        },
+        "mart": {
+          "name": "하임마트",
+          "metres": 526
+        }
+      }
+    },
+    {
+      "id": "cherbo",
+      "name": "라체르보푸르지오써밋",
+      "district": "성동구",
+      "address": "성동구 고산자로2길 71",
+      "households": 0,
+      "buildings": 7,
+      "approved": "2025-07-28",
+      "basis": "reference",
+      "coreBuildings": 7,
+      "catalogId": "A10020503",
+      "checked": "2026-10-11",
+      "near": {
+        "station": {
+          "name": "왕십리",
+          "metres": 453
+        },
+        "school": {
+          "name": "서울행당초등학교",
+          "metres": 218
+        },
+        "park": {
+          "name": "한신아파트놀이터",
+          "metres": 216
+        },
+        "mart": {
+          "name": "E-편한마트",
+          "metres": 188
+        }
+      }
+    },
+    {
+      "id": "a10026207",
+      "name": "서울숲리버뷰자이아파트",
+      "district": "성동구",
+      "address": "성동구 고산자로2길 65",
+      "households": 1034,
+      "buildings": 7,
+      "approved": "2018-06-22",
+      "basis": "open",
+      "coreBuildings": 7,
+      "catalogId": "A10026207",
+      "checked": "2026-12-04",
+      "near": {
+        "station": {
+          "name": "한양대",
+          "metres": 488
+        },
+        "school": {
+          "name": "서울온라인학교",
+          "metres": 316
+        },
+        "park": {
+          "name": "한신아파트 놀이터2",
+          "metres": 69
+        },
+        "mart": {
+          "name": "E-편한마트",
+          "metres": 427
+        }
+      }
+    },
+    {
+      "id": "a10027602",
+      "name": "신금호파크자이아파트",
+      "district": "성동구",
+      "address": "성동구 금호로 173",
+      "households": 1156,
+      "buildings": 10,
+      "approved": "2016-04-20",
+      "basis": "open",
+      "coreBuildings": 10,
+      "catalogId": "A10027602",
+      "checked": "2026-12-04",
+      "near": {
+        "station": {
+          "name": "신금호",
+          "metres": 177
+        },
+        "school": {
+          "name": "대경정보산업고등학교",
+          "metres": 183
+        },
+        "park": {
+          "name": "청구동 마을마당",
+          "metres": 214
+        },
+        "mart": {
+          "name": "태양할인마트",
+          "metres": 796
+        }
+      }
+    },
+    {
+      "id": "a13302206",
+      "name": "왕십리풍림아이원",
+      "district": "성동구",
+      "address": "성동구 난계로 84",
+      "households": 758,
+      "buildings": 15,
+      "approved": "2004-11-30",
+      "basis": "open",
+      "coreBuildings": 15,
+      "catalogId": "A13302206",
+      "checked": "2026-12-04",
+      "near": {
+        "station": {
+          "name": "행당",
+          "metres": 429
+        },
+        "school": {
+          "name": "금북초등학교",
+          "metres": 273
+        },
+        "park": {
+          "name": "미소어린이공원",
+          "metres": 218
+        },
+        "mart": {
+          "name": "헬스디씨마트",
+          "metres": 321
+        }
+      }
+    },
+    {
+      "id": "a10027920",
+      "name": "텐즈힐1단지",
+      "district": "성동구",
+      "address": "성동구 무학로 33",
+      "households": 1369,
+      "buildings": 18,
+      "approved": "2015-04-24",
+      "basis": "open",
+      "coreBuildings": 21,
+      "catalogId": "A10027920",
+      "checked": "2026-12-04",
+      "near": {
+        "station": {
+          "name": "상왕십리",
+          "metres": 468
+        },
+        "school": {
+          "name": "서울숭신초등학교",
+          "metres": 95
+        },
+        "park": {
+          "name": "꽃재공원",
+          "metres": 119
+        },
+        "mart": {
+          "name": "E-Mart",
+          "metres": 559
+        }
+      }
+    },
+    {
+      "id": "a13373301",
+      "name": "텐즈힐2구역",
+      "district": "성동구",
+      "address": "성동구 마장로 137",
+      "households": 937,
+      "buildings": 13,
+      "approved": "2014-06-26",
+      "basis": "open",
+      "coreBuildings": 14,
+      "catalogId": "A13373301",
+      "checked": "2026-12-04",
+      "near": {
+        "station": {
+          "name": "신설동",
+          "metres": 581
+        },
+        "school": {
+          "name": "서울숭신초등학교",
+          "metres": 310
+        },
+        "park": {
+          "name": "꽃재공원",
+          "metres": 378
+        },
+        "mart": {
+          "name": "E-Mart",
+          "metres": 285
+        }
+      }
+    },
+    {
+      "id": "a10026988",
+      "name": "트리마제",
+      "district": "성동구",
+      "address": "성동구 왕십리로 16",
+      "households": 688,
+      "buildings": 4,
+      "approved": "2017-05-29",
+      "basis": "open",
+      "coreBuildings": 4,
+      "catalogId": "A10026988",
+      "checked": "2026-12-04",
+      "near": {
+        "station": {
+          "name": "서울숲",
+          "metres": 522
+        },
+        "school": {
+          "name": "서울경일초등학교",
+          "metres": 220
+        },
+        "park": {
+          "name": "나비정원",
+          "metres": 569
+        },
+        "mart": {
+          "name": "코리아마트",
+          "metres": 493
+        }
+      }
+    },
+    {
+      "id": "a10026881",
+      "name": "서울역센트럴자이아파트",
+      "district": "중구",
+      "address": "중구 만리재로 175",
+      "households": 1341,
+      "buildings": 14,
+      "approved": "2017-08-07",
+      "basis": "open",
+      "coreBuildings": 14,
+      "catalogId": "A10026881",
+      "checked": "2026-12-04",
+      "near": {
+        "station": {
+          "name": "서울역",
+          "metres": 541
+        },
+        "school": {
+          "name": "환일고등학교",
+          "metres": 173
+        },
+        "park": {
+          "name": "만리 배수지 공원",
+          "metres": 207
+        },
+        "mart": {
+          "name": "GS슈퍼",
+          "metres": 148
+        }
+      }
+    }
+  ]
+}
