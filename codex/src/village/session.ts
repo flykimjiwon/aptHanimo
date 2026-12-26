@@ -1,6 +1,7 @@
 import { Vector3 } from "three";
 import { markExplored } from "../community/journal";
 import { complexSchema } from "../community/schema";
+import type { VillageKit } from "../island/kit";
 import { PALETTES } from "../island/palettes";
 import { buildingCenter } from "../island/site";
 import { IslandView } from "../island/view";
@@ -27,6 +28,7 @@ export class VillageSession {
   constructor(
     readonly world: SpatialWorld,
     preferences: Preferences,
+    kit: VillageKit | null = null,
   ) {
     const site = siteFor(world);
     this.actor = new VillageWalker(world, site, preferences);
@@ -35,6 +37,7 @@ export class VillageSession {
         labelHost: element("#v-labels", HTMLElement),
         site,
         walker: this.actor,
+        kit,
       });
     } catch (error) {
       this.actor.dispose();

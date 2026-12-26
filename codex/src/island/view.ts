@@ -19,6 +19,7 @@ import { disposeIsland } from "./dispose";
 import { IslandFrames } from "./frames";
 import { islandGarden } from "./garden";
 import { IslandInput } from "./input";
+import type { VillageKit } from "./kit";
 import { islandLand } from "./land";
 import type { IslandPalette } from "./palettes";
 import { buildingBase, buildingCenter, HEIGHT_SCALE, type IslandSite, XI_SITE } from "./site";
@@ -28,6 +29,7 @@ export type IslandViewOptions = {
   readonly labelHost: HTMLElement;
   readonly site?: IslandSite;
   readonly walker?: IslandActor;
+  readonly kit?: VillageKit | null;
 };
 
 export class IslandView {
@@ -47,6 +49,7 @@ export class IslandView {
   readonly walker: IslandActor;
   readonly labelHost: HTMLElement;
   readonly site: IslandSite;
+  private readonly kit: VillageKit | null;
   beforeRender: (() => void) | null = null;
   following = false;
   labelsVisible = true;
@@ -75,6 +78,7 @@ export class IslandView {
     const settings = options instanceof HTMLElement ? { labelHost: options } : options;
     this.labelHost = settings.labelHost;
     this.site = settings.site ?? XI_SITE;
+    this.kit = settings.kit ?? null;
     this.legacyWalker = !settings.walker;
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     this.renderer.setClearColor(0, 0);
@@ -132,10 +136,10 @@ export class IslandView {
     const next = new Group();
     next.add(
       islandLand(this.world, palette, this.site),
-      islandGarden(this.world, palette, this.site),
+      islandGarden(this.world, palette, this.site, this.kit),
     );
     for (const b of this.world.buildings.filter((b) => b.kind === "core"))
-      next.add(islandBuilding(b, this.world, palette));
+      next.add(islandBuilding(b, this.world, palette, this.kit));
     this.scene.remove(this.land);
     disposeIsland(this.land);
     this.land = next;
