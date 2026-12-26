@@ -38,3 +38,18 @@ python3 -m venv .venv-blender && .venv-blender/bin/pip install bpy==5.3.1
 - 헤드리스 Chromium(소프트웨어 렌더링)에서 데스크톱 1440×900, 모바일 390×780, 세 테마, 단지 3곳 화면 확인. 콘솔 오류 0.
 - 실기기(iOS/Android)와 실제 GPU에서의 프레임 속도는 확인하지 못했다.
 - 소품은 충돌 판정이 없어 걷는 친구가 벤치·놀이터를 통과한다.
+
+## 시안 렌더 (같은 날 추가)
+
+앱 화면과 별개로, Blender Cycles로 정지 이미지 시안을 뽑는 스크립트 두 개를 더했다. 결과 PNG는 `qa/blender-upgrade/concept/`에 생기며 저장소에는 올리지 않는다(`qa/**/*.png` 제외 규칙).
+
+```sh
+# 거리·도로·건물 시안: world JSON의 건물 윤곽·높이·도로를 그대로 쓴다 (aerial street close dusk)
+.venv-blender/bin/python art/blender/render_concept.py public/worlds/xi.json src/island/site.ts qa/blender-upgrade/concept aerial street
+# 실내 시안: 방 사각형·문·창 좌표를 적은 평면 JSON → 벽·바닥·창
+.venv-blender/bin/python art/blender/render_interior.py art/blender/plan-sample-84.json qa/blender-upgrade/concept/interior.png
+```
+
+- `render_concept.py`: 단지 동은 실제 높이(층고 2.9m로 층 나눔), 주변 건물은 OSM 윤곽·높이. 입면 디자인·색·차·가로수·가로등·창 불빛은 연출이다. 지형 높낮이는 넣지 않았다(평지).
+- `render_interior.py`: `plan-sample-84.json`은 직접 만든 예시 평면으로 실제 단지 도면이 아니다. 가구는 스크립트에 예시 평면 기준으로 고정돼 있어 다른 평면에는 벽·바닥·창만 맞는다.
+- 4코어 CPU에서 1600×900 한 장에 1~1.5분.
