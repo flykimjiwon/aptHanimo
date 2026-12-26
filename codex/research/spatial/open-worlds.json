@@ -295,6 +295,1190 @@
           "bytes": 67864
         }
       ]
+    },
+    "a10023043": {
+      "catalogId": "A10023043",
+      "name": "래미안원베일리",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/412953594",
+      "osmBase": "2026-12-26T11:40:55Z",
+      "quality": {
+        "officialBuildings": 23,
+        "coreBuildings": 23,
+        "named": 23,
+        "heightTagged": 23,
+        "boundaryName": "래미안원베일리아파트",
+        "boundaryBasis": "contains",
+        "nameScore": 1,
+        "siteArea": 136825
+      },
+      "raw": [
+        {
+          "file": "raw/open/a10023043-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "991daa0239f2752a5916cda21dad6ce4bfb65a0af4a9e0bd5233fcf9c63c37c4",
+          "bytes": 325467
+        },
+        {
+          "file": "raw/open/a10023043-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "9c25a9d4482e7405aca36e53c1e814e8b4bd9ee5153039a29c0934084a5dbbff",
+          "bytes": 5868
+        },
+        {
+          "file": "raw/open/terrarium-z14-13971-6347.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13971/6347.png",
+          "sha256": "87769e5b339407601034700683705fd49ad7950a612e1dea2dfa5d38d11cb9d9",
+          "bytes": 68903
+        },
+        {
+          "file": "raw/open/terrarium-z14-13971-6348.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13971/6348.png",
+          "sha256": "ab1b9b215394f492a310c3a0043c405bd7065c3e0337b1b18354d70c5c484ad7",
+          "bytes": 78915
+        },
+        {
+          "file": "raw/open/terrarium-z14-13972-6347.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13972/6347.png",
+          "sha256": "12dd4bb32797ed9bd52bedee8ce8e5cd3ebfeb74d6ba72edb38758dd9a294620",
+          "bytes": 76052
+        },
+        {
+          "file": "raw/open/terrarium-z14-13972-6348.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13972/6348.png",
+          "sha256": "19d462d1e10f742a480a6dbd13c9c95345aa8d8d54e29f27f24e7830b02e5112",
+          "bytes": 85361
+        }
+      ]
+    },
+    "a13704104": {
+      "catalogId": "A13704104",
+      "name": "반포자이",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/165196918",
+      "osmBase": "2026-12-26T11:40:55Z",
+      "quality": {
+        "officialBuildings": 44,
+        "coreBuildings": 44,
+        "named": 44,
+        "heightTagged": 44,
+        "boundaryName": "반포자이아파트",
+        "boundaryBasis": "contains",
+        "nameScore": 1,
+        "siteArea": 199560
+      },
+      "raw": [
+        {
+          "file": "raw/open/a13704104-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "240630c69fabfded74a6e9a2da4ac4fb55336952c68103f05628c4d8c9afed74",
+          "bytes": 777794
+        },
+        {
+          "file": "raw/open/a13704104-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "01daacfe9c2bc18f476d282066937bb853c0122b84467bd171f1fd318a478e1a",
+          "bytes": 8441
+        },
+        {
+          "file": "raw/open/terrarium-z14-13972-6347.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13972/6347.png",
+          "sha256": "12dd4bb32797ed9bd52bedee8ce8e5cd3ebfeb74d6ba72edb38758dd9a294620",
+          "bytes": 76052
+        },
+        {
+          "file": "raw/open/terrarium-z14-13972-6348.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13972/6348.png",
+          "sha256": "19d462d1e10f742a480a6dbd13c9c95345aa8d8d54e29f27f24e7830b02e5112",
+          "bytes": 85361
+        }
+      ]
+    },
+    "a10025192": {
+      "catalogId": "A10025192",
+      "name": "나인원 한남",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/228802393",
+      "osmBase": "2026-12-26T11:43:01Z",
+      "quality": {
+        "officialBuildings": 9,
+        "coreBuildings": 9,
+        "named": 9,
+        "heightTagged": 9,
+        "boundaryName": "나인원한남아파트",
+        "boundaryBasis": "contains",
+        "nameScore": 1,
+        "siteArea": 57991
+      },
+      "raw": [
+        {
+          "file": "raw/open/a10025192-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "cdff2b0af7732430274fcd04054f6290ddbc50647c7019c805c39a700f785c61",
+          "bytes": 237293
+        },
+        {
+          "file": "raw/open/a10025192-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "e17f066c463747dba550f838fbef5c35296733b39b45b1d9a60b5209702143f0",
+          "bytes": 2448
+        },
+        {
+          "file": "raw/open/terrarium-z14-13971-6346.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13971/6346.png",
+          "sha256": "2a0c812473e80cb36b19cf146df183bd195ec0acfdc5e889067d90a0ec90fdb5",
+          "bytes": 85914
+        },
+        {
+          "file": "raw/open/terrarium-z14-13972-6346.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13972/6346.png",
+          "sha256": "a92092ab8c3c8e89e4e2c95dc7ee22955951b2ca10c524a0bbdca0c7656afb19",
+          "bytes": 84863
+        }
+      ]
+    },
+    "a10027118": {
+      "catalogId": "A10027118",
+      "name": "경희궁자이2단지 아파트",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/359124892",
+      "osmBase": "2026-12-26T11:43:01Z",
+      "quality": {
+        "officialBuildings": 14,
+        "coreBuildings": 14,
+        "named": 14,
+        "heightTagged": 14,
+        "boundaryName": "경희궁자이2단지아파트",
+        "boundaryBasis": "contains",
+        "nameScore": 1,
+        "siteArea": 50432
+      },
+      "raw": [
+        {
+          "file": "raw/open/a10027118-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "856dba9bbbdcad3a278d08950d47447a3410a0b7d3d1f11d139ebdadd208d471",
+          "bytes": 403333
+        },
+        {
+          "file": "raw/open/a10027118-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "c910223929c60f6c297acce6e2ccdf26f244d573a76690951c1a54eb64e9bccd",
+          "bytes": 8172
+        },
+        {
+          "file": "raw/open/terrarium-z14-13970-6344.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13970/6344.png",
+          "sha256": "935ac8dcfdda415344b331c303cbb7ed4912bc9d62559549ea080fcd34de47ad",
+          "bytes": 90372
+        }
+      ]
+    },
+    "a13379401": {
+      "catalogId": "A13379401",
+      "name": "성수갤러리아포레",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/671194792",
+      "osmBase": "2026-12-20T02:26:35Z",
+      "quality": {
+        "officialBuildings": 2,
+        "coreBuildings": 2,
+        "named": 0,
+        "heightTagged": 2,
+        "boundaryName": "갤러리아포레",
+        "boundaryBasis": "contains",
+        "nameScore": 0.86,
+        "siteArea": 18503
+      },
+      "raw": [
+        {
+          "file": "raw/open/a13379401-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "6d5d01aea71376c4a14c28638357346fcac8875d2b59e5e999db5999a9ca555a",
+          "bytes": 220524
+        },
+        {
+          "file": "raw/open/a13379401-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "a66da7a071fb90248c3f68c83c80f08b911326d6882874733e1e77fb21a1f8ba",
+          "bytes": 2910
+        },
+        {
+          "file": "raw/open/terrarium-z14-13973-6345.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13973/6345.png",
+          "sha256": "114bfa2102d305416a4fa994715a5c5f1c14326570a3f45eb34d6005fc2de395",
+          "bytes": 86224
+        },
+        {
+          "file": "raw/open/terrarium-z14-13973-6346.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13973/6346.png",
+          "sha256": "4201ee9e834e6c705357e80b74b391b12f43c067c91361f50a3b82d85007850f",
+          "bytes": 73601
+        }
+      ]
+    },
+    "a10024503": {
+      "catalogId": "A10024503",
+      "name": "아크로 서울포레스트",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/671194791",
+      "osmBase": "2026-12-26T11:45:02Z",
+      "quality": {
+        "officialBuildings": 2,
+        "coreBuildings": 3,
+        "named": 0,
+        "heightTagged": 3,
+        "boundaryName": "아크로서울포레스트",
+        "boundaryBasis": "contains",
+        "nameScore": 1,
+        "siteArea": 18415
+      },
+      "raw": [
+        {
+          "file": "raw/open/a10024503-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "e1d904e59d0f2ddba626ae2ec8429549ff64db8270863661943b28d97be621c3",
+          "bytes": 127320
+        },
+        {
+          "file": "raw/open/a10024503-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "672009753ca34f420bf8d69d787af8c694c58907b91a5dfe7d33a54b60f42d2b",
+          "bytes": 5654
+        },
+        {
+          "file": "raw/open/terrarium-z14-13973-6345.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13973/6345.png",
+          "sha256": "114bfa2102d305416a4fa994715a5c5f1c14326570a3f45eb34d6005fc2de395",
+          "bytes": 86224
+        },
+        {
+          "file": "raw/open/terrarium-z14-13973-6346.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13973/6346.png",
+          "sha256": "4201ee9e834e6c705357e80b74b391b12f43c067c91361f50a3b82d85007850f",
+          "bytes": 73601
+        },
+        {
+          "file": "raw/open/terrarium-z14-13974-6345.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13974/6345.png",
+          "sha256": "2fb297ff4a6f9ac869596b062c997037978fcdb816cc680a05e5f1c413bcfd96",
+          "bytes": 72983
+        },
+        {
+          "file": "raw/open/terrarium-z14-13974-6346.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13974/6346.png",
+          "sha256": "4753ef17a34621c3ffcccf907a4945ddd411fe3026f3d14967beec438e774f3e",
+          "bytes": 67864
+        }
+      ]
+    },
+    "a10027908": {
+      "catalogId": "A10027908",
+      "name": "래미안첼리투스",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/305692765",
+      "osmBase": "2026-12-26T11:45:02Z",
+      "quality": {
+        "officialBuildings": 3,
+        "coreBuildings": 3,
+        "named": 3,
+        "heightTagged": 3,
+        "boundaryName": "래미안 첼리투스",
+        "boundaryBasis": "nearby-name",
+        "nameScore": 1,
+        "siteArea": 27415
+      },
+      "raw": [
+        {
+          "file": "raw/open/a10027908-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "6f5a3f94d7889c4e17150cee3f28800ce3ec9372f896136c8d0156911d63cf78",
+          "bytes": 117754
+        },
+        {
+          "file": "raw/open/a10027908-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "d5e011baba380f46dc3e57e13349d538fff28faebcbdf491762378f0b9458968",
+          "bytes": 4779
+        },
+        {
+          "file": "raw/open/terrarium-z14-13970-6347.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13970/6347.png",
+          "sha256": "58105a2d7c98a02de43cf92693f7b22e8955d61afeca56fbb75616a54192d197",
+          "bytes": 70551
+        },
+        {
+          "file": "raw/open/terrarium-z14-13971-6347.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13971/6347.png",
+          "sha256": "87769e5b339407601034700683705fd49ad7950a612e1dea2dfa5d38d11cb9d9",
+          "bytes": 68903
+        }
+      ]
+    },
+    "a10025850": {
+      "catalogId": "A10025850",
+      "name": "헬리오시티아파트",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/474304292",
+      "osmBase": "2026-12-26T11:46:02Z",
+      "quality": {
+        "officialBuildings": 84,
+        "coreBuildings": 84,
+        "named": 84,
+        "heightTagged": 83,
+        "boundaryName": "송파헬리오시티",
+        "boundaryBasis": "contains",
+        "nameScore": 0.83,
+        "siteArea": 355872
+      },
+      "raw": [
+        {
+          "file": "raw/open/a10025850-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "6bbf827f70d00aeeeec0e93f8d66732690f3714f42f303fdd13da805e074979e",
+          "bytes": 540767
+        },
+        {
+          "file": "raw/open/a10025850-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "3062cec504f13a8990ef92fa0e6f53a685e59c67b6a950e6cd56e5c262879b64",
+          "bytes": 2772
+        },
+        {
+          "file": "raw/open/terrarium-z14-13976-6348.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13976/6348.png",
+          "sha256": "9f11b5afc9fb18c306ef390a11956f80a3f16bdfdbf8594198c01f50d0781821",
+          "bytes": 71421
+        },
+        {
+          "file": "raw/open/terrarium-z14-13976-6349.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13976/6349.png",
+          "sha256": "9ce689b95242905960792536c7078e91059a8b658900c6a0c7eb716d04cd2183",
+          "bytes": 88321
+        },
+        {
+          "file": "raw/open/terrarium-z14-13977-6348.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13977/6348.png",
+          "sha256": "755e5110f157aa37a3b1507dbd65a10ac32b7ba8a2aa7887074f9583e728d5cd",
+          "bytes": 75497
+        },
+        {
+          "file": "raw/open/terrarium-z14-13977-6349.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13977/6349.png",
+          "sha256": "6bde250ba804353436a5e466a084aa031d3f91d6d077671a39837ec0def60be3",
+          "bytes": 69839
+        }
+      ]
+    },
+    "a10027800": {
+      "catalogId": "A10027800",
+      "name": "래미안 대치 팰리스",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/443011156",
+      "osmBase": "2026-12-26T11:49:06Z",
+      "quality": {
+        "officialBuildings": 17,
+        "coreBuildings": 13,
+        "named": 13,
+        "heightTagged": 13,
+        "boundaryName": "래미안대치팰리스1단지아파트",
+        "boundaryBasis": "nearby-name",
+        "nameScore": 0.85,
+        "siteArea": 69999
+      },
+      "raw": [
+        {
+          "file": "raw/open/a10027800-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "e74267af3847f1cd32965f0f778d12b531eb953dfc9291bc78407176baec708c",
+          "bytes": 227328
+        },
+        {
+          "file": "raw/open/a10027800-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "2755ae21b4a0df395011f5c4e270d8a6fae21c99ec1ddca6352165c06736d4de",
+          "bytes": 8031
+        },
+        {
+          "file": "raw/open/terrarium-z14-13974-6348.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13974/6348.png",
+          "sha256": "b46bd3729ab79057f7fb1cff5b35f47f0f4cfaea48caf1221a3581fe67b4b54e",
+          "bytes": 88225
+        },
+        {
+          "file": "raw/open/terrarium-z14-13974-6349.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13974/6349.png",
+          "sha256": "b8ebc7286c4334409c684e2d9c66d517908448b447b0c4aebeec04d1a7f455e9",
+          "bytes": 87700
+        }
+      ]
+    },
+    "a15805115": {
+      "catalogId": "A15805115",
+      "name": "목동7단지",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/253321996",
+      "osmBase": "2026-12-26T11:51:06Z",
+      "quality": {
+        "officialBuildings": 34,
+        "coreBuildings": 30,
+        "named": 29,
+        "heightTagged": 30,
+        "boundaryName": "목동 7단지 아파트",
+        "boundaryBasis": "contains",
+        "nameScore": 1,
+        "siteArea": 185271
+      },
+      "raw": [
+        {
+          "file": "raw/open/a15805115-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "8f2dd2b4ded1e9da3ea7aeb6518af4b9069402a2cc1661e72ec0785852224d71",
+          "bytes": 376207
+        },
+        {
+          "file": "raw/open/a15805115-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "1ba27ce6cd70cacb9cb0fffd11cd575ab8ef9c220ccadaf0c2bddb7b99f42822",
+          "bytes": 4866
+        },
+        {
+          "file": "raw/open/terrarium-z14-13965-6346.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13965/6346.png",
+          "sha256": "15e480f6d2be68dd3074ab2b1ab44ab04004228b182aff03631df11ea766e703",
+          "bytes": 78212
+        },
+        {
+          "file": "raw/open/terrarium-z14-13965-6347.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13965/6347.png",
+          "sha256": "870b77f9a0f45acb2eb5efb5ff77853d7bb7e4031c398372dd994f5e5ca27cc9",
+          "bytes": 80057
+        },
+        {
+          "file": "raw/open/terrarium-z14-13966-6346.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13966/6346.png",
+          "sha256": "fe1c0fc36962f1f5ed677881b6e9f429522aabe68b75e9391970eaac1db2fc18",
+          "bytes": 84842
+        },
+        {
+          "file": "raw/open/terrarium-z14-13966-6347.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13966/6347.png",
+          "sha256": "00b231ba65b1b421647aff8a97bd034bd5b364f53d7f57ca4e4f7f9ebc6ba89d",
+          "bytes": 76944
+        }
+      ]
+    },
+    "a10026748": {
+      "catalogId": "A10026748",
+      "name": "옥수파크힐스아파트",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/582849972",
+      "osmBase": "2026-12-26T11:52:05Z",
+      "quality": {
+        "officialBuildings": 25,
+        "coreBuildings": 18,
+        "named": 16,
+        "heightTagged": 16,
+        "boundaryName": "이편한세상옥수파크힐스아파트",
+        "boundaryBasis": "contains",
+        "nameScore": 0.75,
+        "siteArea": 61187
+      },
+      "raw": [
+        {
+          "file": "raw/open/a10026748-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "4ebc8cf194c8b15530bd9dde6911943409c9f1134c346efd6c36c34fcc9bd859",
+          "bytes": 320250
+        },
+        {
+          "file": "raw/open/a10026748-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "e4b98a53af36306f2b32a95f3cdeb2f53ee6ba6fbd19916a3a1d92d09e162f16",
+          "bytes": 12659
+        },
+        {
+          "file": "raw/open/terrarium-z14-13972-6345.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13972/6345.png",
+          "sha256": "857263442dbb82d4e26c8cc5d8a2132ed8f96fdbd656107199343d2d220a14d5",
+          "bytes": 89767
+        }
+      ]
+    },
+    "a10027188": {
+      "catalogId": "A10027188",
+      "name": "금천롯데캐슬골드파크1차아파트",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/480422978",
+      "osmBase": "2026-12-26T11:54:06Z",
+      "quality": {
+        "officialBuildings": 11,
+        "coreBuildings": 11,
+        "named": 11,
+        "heightTagged": 11,
+        "boundaryName": "롯데캐슬골드파크 1차",
+        "boundaryBasis": "contains",
+        "nameScore": 0.91,
+        "siteArea": 62642
+      },
+      "raw": [
+        {
+          "file": "raw/open/a10027188-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "62a78594bb3d3e87515b0682f0f28afe553adbe6bd6406622553338e029ec4bb",
+          "bytes": 171044
+        },
+        {
+          "file": "raw/open/a10027188-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "1c628b5d1c6517de80977ce5eb07093cfdccebdc1c8fcacc060249b379e5da5b",
+          "bytes": 9594
+        },
+        {
+          "file": "raw/open/terrarium-z14-13966-6350.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13966/6350.png",
+          "sha256": "5eaaa1257c4af7c9b6f7cefb881f6ab60f9e3e7a85ee554976146a8049f5cad7",
+          "bytes": 77406
+        },
+        {
+          "file": "raw/open/terrarium-z14-13966-6351.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13966/6351.png",
+          "sha256": "537d0121546178461ebd97d018f65b983b7c2e2b401bddaa7c6f0cbe787c5a0d",
+          "bytes": 81000
+        },
+        {
+          "file": "raw/open/terrarium-z14-13967-6350.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13967/6350.png",
+          "sha256": "26aa45e3fe0f99ca914c33f8354457538253a8e26643f5c956ef8f2708ca68c5",
+          "bytes": 79315
+        },
+        {
+          "file": "raw/open/terrarium-z14-13967-6351.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13967/6351.png",
+          "sha256": "98b7d631e56ead941619668043357d8ac47b2e944b5c33ae3cc9a893b62ed62e",
+          "bytes": 75072
+        }
+      ]
+    },
+    "a10026816": {
+      "catalogId": "A10026816",
+      "name": "아크로타워스퀘어",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/564389629",
+      "osmBase": "2026-12-26T11:55:06Z",
+      "quality": {
+        "officialBuildings": 7,
+        "coreBuildings": 8,
+        "named": 7,
+        "heightTagged": 8,
+        "boundaryName": "아크로타워스퀘어아파트",
+        "boundaryBasis": "contains",
+        "nameScore": 1,
+        "siteArea": 45717
+      },
+      "raw": [
+        {
+          "file": "raw/open/a10026816-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "bf5a21a1b8b5421e4c12a60eac715a95acac63c4e2ae395aaf8e635ce3fa492b",
+          "bytes": 190602
+        },
+        {
+          "file": "raw/open/a10026816-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "8c7fda8ea73beb6ba2c4da5de5f379a6bc2c06ae8cb9727ef05968cc10744118",
+          "bytes": 2648
+        },
+        {
+          "file": "raw/open/terrarium-z14-13967-6347.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13967/6347.png",
+          "sha256": "cf52ce485004f1a22ea2439003e44d39982e8bb7d61279eb3c813a68e8f5371e",
+          "bytes": 77149
+        }
+      ]
+    },
+    "a15701007": {
+      "catalogId": "A15701007",
+      "name": "강서힐스테이트아파트",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/472081792",
+      "osmBase": "2026-12-26T12:03:21Z",
+      "quality": {
+        "officialBuildings": 37,
+        "coreBuildings": 37,
+        "named": 37,
+        "heightTagged": 37,
+        "boundaryName": "강서힐스테이트아파트",
+        "boundaryBasis": "nearby-name",
+        "nameScore": 1,
+        "siteArea": 124514
+      },
+      "raw": [
+        {
+          "file": "raw/open/a15701007-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "f0926c5ea6ba41f154447db0414f069c9db2881bcd8f2ce9c66fcca4aba7e017",
+          "bytes": 939162
+        },
+        {
+          "file": "raw/open/a15701007-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "0b0cc4633942ff8304ef76b683759ab328294613419d19e2335cffeaa3819a50",
+          "bytes": 21014
+        },
+        {
+          "file": "raw/open/terrarium-z14-13964-6345.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13964/6345.png",
+          "sha256": "30f4e4c9a9ac638e8bf5318cf6a989a8afdb27fb96df959338490a61d04f2f64",
+          "bytes": 76452
+        },
+        {
+          "file": "raw/open/terrarium-z14-13964-6346.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13964/6346.png",
+          "sha256": "fab9a2fed108ebaf0887a027f6e6ea9eaf52d26bb3f1bd71620867565cb89b51",
+          "bytes": 65948
+        }
+      ]
+    },
+    "a15303205": {
+      "catalogId": "A15303205",
+      "name": "관악벽산타운5단지",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/385655116",
+      "osmBase": "2026-12-26T12:05:20Z",
+      "quality": {
+        "officialBuildings": 25,
+        "coreBuildings": 24,
+        "named": 24,
+        "heightTagged": 24,
+        "boundaryName": "관악산 벽산타운 5단지 아파트",
+        "boundaryBasis": "contains",
+        "nameScore": 0.83,
+        "siteArea": 107133
+      },
+      "raw": [
+        {
+          "file": "raw/open/a15303205-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "ca307a28da5c92d9abe21d5c140ce68b1474d2c65578e9c4971fa3699f43dd9c",
+          "bytes": 202098
+        },
+        {
+          "file": "raw/open/a15303205-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "95236d4c7122862b7efc2754dcafd1e709b5d91073720e27d74d482e2e57ca8e",
+          "bytes": 7328
+        },
+        {
+          "file": "raw/open/terrarium-z14-13967-6351.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13967/6351.png",
+          "sha256": "98b7d631e56ead941619668043357d8ac47b2e944b5c33ae3cc9a893b62ed62e",
+          "bytes": 75072
+        },
+        {
+          "file": "raw/open/terrarium-z14-13968-6351.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13968/6351.png",
+          "sha256": "c0370f8ccf12b17f70e7e6e476023e4837a4bdc82384724109158ebac9ac9a47",
+          "bytes": 113426
+        }
+      ]
+    },
+    "a13202312": {
+      "catalogId": "A13202312",
+      "name": "방학신동아1단지",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/381296732",
+      "osmBase": "2026-12-26T12:06:21Z",
+      "quality": {
+        "officialBuildings": 30,
+        "coreBuildings": 30,
+        "named": 30,
+        "heightTagged": 30,
+        "boundaryName": "신동아1단지아파트",
+        "boundaryBasis": "contains",
+        "nameScore": 0.86,
+        "siteArea": 137856
+      },
+      "raw": [
+        {
+          "file": "raw/open/a13202312-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "45308605b4fc70964263eb96e8b515d54aeaf3bfac9031f07bea16d012a0150c",
+          "bytes": 252040
+        },
+        {
+          "file": "raw/open/a13202312-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "f422f1c93261e474cc3a339d1b5ce0f124c9033a3fecc209fd011499947d905a",
+          "bytes": 12446
+        },
+        {
+          "file": "raw/open/terrarium-z14-13972-6339.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13972/6339.png",
+          "sha256": "14bb124f1382a2c55a6fb3d4a7a5832c99386186b08a805e0558f1db651299bd",
+          "bytes": 83596
+        },
+        {
+          "file": "raw/open/terrarium-z14-13973-6339.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13973/6339.png",
+          "sha256": "52b3e5c2aff3b9e96e79ff7b2d1d40651fc419a18d763652bd9991ad7e8f5165",
+          "bytes": 97998
+        }
+      ]
+    },
+    "a13307204": {
+      "catalogId": "A13307204",
+      "name": "행당대림",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/229028635",
+      "osmBase": "2026-12-26T12:06:21Z",
+      "quality": {
+        "officialBuildings": 31,
+        "coreBuildings": 35,
+        "named": 35,
+        "heightTagged": 35,
+        "boundaryName": "행당대림아파트",
+        "boundaryBasis": "contains",
+        "nameScore": 1,
+        "siteArea": 117320
+      },
+      "raw": [
+        {
+          "file": "raw/open/a13307204-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "c496cab329d4c029c48b158b692dfc6e256f001e379fbadb3c089788adcadc96",
+          "bytes": 328097
+        },
+        {
+          "file": "raw/open/a13307204-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "ad0c34a6eee435e6659c5ed03002210d71a8984c9d331b011948874a10a25aad",
+          "bytes": 9681
+        },
+        {
+          "file": "raw/open/terrarium-z14-13972-6344.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13972/6344.png",
+          "sha256": "4aba59cee96a7d93d33c0bf917191e6b1118aec9eb894aae34ca48057a0da079",
+          "bytes": 81282
+        },
+        {
+          "file": "raw/open/terrarium-z14-13972-6345.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13972/6345.png",
+          "sha256": "857263442dbb82d4e26c8cc5d8a2132ed8f96fdbd656107199343d2d220a14d5",
+          "bytes": 89767
+        },
+        {
+          "file": "raw/open/terrarium-z14-13973-6344.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13973/6344.png",
+          "sha256": "0bcc3111b9aad2cd14b4bcab851d36d64c0adf3452fd121a8752016265405fb7",
+          "bytes": 73306
+        },
+        {
+          "file": "raw/open/terrarium-z14-13973-6345.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13973/6345.png",
+          "sha256": "114bfa2102d305416a4fa994715a5c5f1c14326570a3f45eb34d6005fc2de395",
+          "bytes": 86224
+        }
+      ]
+    },
+    "a10024831": {
+      "catalogId": "A10024831",
+      "name": "녹번역e편한세상캐슬",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/1143069410",
+      "osmBase": "2026-12-26T12:08:21Z",
+      "quality": {
+        "officialBuildings": 32,
+        "coreBuildings": 25,
+        "named": 25,
+        "heightTagged": 25,
+        "boundaryName": "녹번역e편한세상캐슬아파트",
+        "boundaryBasis": "contains",
+        "nameScore": 1,
+        "siteArea": 79134
+      },
+      "raw": [
+        {
+          "file": "raw/open/a10024831-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "4d6e0cf545a09d741be6db7bb0ec1d0d4c7ad736fe97bdb0295f9f1aa3def77d",
+          "bytes": 147840
+        },
+        {
+          "file": "raw/open/a10024831-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "241c01d60846eff2e572d8901732550ec71d3e8687ae87cdbf7ec69a617885db",
+          "bytes": 4202
+        },
+        {
+          "file": "raw/open/terrarium-z14-13968-6342.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13968/6342.png",
+          "sha256": "987d3682898b135dc4897f122287343d543fea27577f1860616482ed612f608b",
+          "bytes": 96478
+        },
+        {
+          "file": "raw/open/terrarium-z14-13968-6343.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13968/6343.png",
+          "sha256": "bd7b924c91f7c182f8e848584bbd3d3e82f715f6f48b1b3e04f91e7b3a8e6837",
+          "bytes": 104934
+        }
+      ]
+    },
+    "a10045302": {
+      "catalogId": "A10045302",
+      "name": "신당남산타운(분양)",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/420101915",
+      "osmBase": "2026-12-26T12:09:21Z",
+      "quality": {
+        "officialBuildings": 35,
+        "coreBuildings": 42,
+        "named": 42,
+        "heightTagged": 42,
+        "boundaryName": "남산타운아파트",
+        "boundaryBasis": "contains",
+        "nameScore": 0.8,
+        "siteArea": 171143
+      },
+      "raw": [
+        {
+          "file": "raw/open/a10045302-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "76d736ed53b2215c4b94c08a0eea18318d41882deedbebf7ea90d85c373fb868",
+          "bytes": 677705
+        },
+        {
+          "file": "raw/open/a10045302-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "6edf6f13e87d20f86cdc1bf907abdaf6d27bb200ffd82ffdf36413f9becdbf59",
+          "bytes": 3157
+        },
+        {
+          "file": "raw/open/terrarium-z14-13972-6345.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13972/6345.png",
+          "sha256": "857263442dbb82d4e26c8cc5d8a2132ed8f96fdbd656107199343d2d220a14d5",
+          "bytes": 89767
+        },
+        {
+          "file": "raw/open/terrarium-z14-13972-6346.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13972/6346.png",
+          "sha256": "a92092ab8c3c8e89e4e2c95dc7ee22955951b2ca10c524a0bbdca0c7656afb19",
+          "bytes": 84863
+        }
+      ]
+    },
+    "a14077902": {
+      "catalogId": "A14077902",
+      "name": "한남더힐",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/228802387",
+      "osmBase": "2026-12-26T12:11:21Z",
+      "quality": {
+        "officialBuildings": 32,
+        "coreBuildings": 32,
+        "named": 32,
+        "heightTagged": 32,
+        "boundaryName": "한남더힐아파트",
+        "boundaryBasis": "contains",
+        "nameScore": 1,
+        "siteArea": 110535
+      },
+      "raw": [
+        {
+          "file": "raw/open/a14077902-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "abc23384a535fd33ce0029f966406763dcbc1120af64831b82878fd827dcb2dc",
+          "bytes": 254261
+        },
+        {
+          "file": "raw/open/a14077902-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "d4ad8f0c5794165e4cbb156003db62ac4ab04cc154435f228a77cab7c46736f2",
+          "bytes": 9588
+        },
+        {
+          "file": "raw/open/terrarium-z14-13972-6346.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13972/6346.png",
+          "sha256": "a92092ab8c3c8e89e4e2c95dc7ee22955951b2ca10c524a0bbdca0c7656afb19",
+          "bytes": 84863
+        }
+      ]
+    },
+    "a13585402": {
+      "catalogId": "A13585402",
+      "name": "타워팰리스2차",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/443030425",
+      "osmBase": "2026-12-26T12:11:21Z",
+      "quality": {
+        "officialBuildings": 2,
+        "coreBuildings": 2,
+        "named": 0,
+        "heightTagged": 2,
+        "boundaryName": "삼성타워팰리스2차",
+        "boundaryBasis": "contains",
+        "nameScore": 0.88,
+        "siteArea": 18399
+      },
+      "raw": [
+        {
+          "file": "raw/open/a13585402-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "90655bcfc8c67f3f5896a5979d52dabf4a1c7585aa395c55d4b9380d04a1b916",
+          "bytes": 108389
+        },
+        {
+          "file": "raw/open/a13585402-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "8b044f4a07eba4bf64a6c58bbf77b2a5cb36a0c6ae9cf14d9898e63bef44d751",
+          "bytes": 4559
+        },
+        {
+          "file": "raw/open/terrarium-z14-13974-6349.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13974/6349.png",
+          "sha256": "b8ebc7286c4334409c684e2d9c66d517908448b447b0c4aebeec04d1a7f455e9",
+          "bytes": 87700
+        }
+      ]
+    },
+    "a13527203": {
+      "catalogId": "A13527203",
+      "name": "도곡렉슬",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/469110558",
+      "osmBase": "2026-12-20T05:07:21Z",
+      "quality": {
+        "officialBuildings": 34,
+        "coreBuildings": 34,
+        "named": 34,
+        "heightTagged": 34,
+        "boundaryName": "도곡렉슬아파트",
+        "boundaryBasis": "contains",
+        "nameScore": 1,
+        "siteArea": 146742
+      },
+      "raw": [
+        {
+          "file": "raw/open/a13527203-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "6556d39fd1595e684a24de21e7ad28049e6fc6ddb24279e9973c239fd78f8845",
+          "bytes": 256446
+        },
+        {
+          "file": "raw/open/a13527203-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "475951eca3fb0f4d722d46ece71bcd69dd4e91748ac86b845e03f9c82f5bd964",
+          "bytes": 4024
+        },
+        {
+          "file": "raw/open/terrarium-z14-13973-6348.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13973/6348.png",
+          "sha256": "3ae387ff8cda1b6538b038c688046fe2915ec90984983d47a5360ce97822dff2",
+          "bytes": 86412
+        },
+        {
+          "file": "raw/open/terrarium-z14-13973-6349.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13973/6349.png",
+          "sha256": "2e374d78c404478d25c13d61787aa07d9c03cba02cd6685a1c0d274e8e979afb",
+          "bytes": 104760
+        },
+        {
+          "file": "raw/open/terrarium-z14-13974-6348.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13974/6348.png",
+          "sha256": "b46bd3729ab79057f7fb1cff5b35f47f0f4cfaea48caf1221a3581fe67b4b54e",
+          "bytes": 88225
+        },
+        {
+          "file": "raw/open/terrarium-z14-13974-6349.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13974/6349.png",
+          "sha256": "b8ebc7286c4334409c684e2d9c66d517908448b447b0c4aebeec04d1a7f455e9",
+          "bytes": 87700
+        }
+      ]
+    },
+    "a10023348": {
+      "catalogId": "A10023348",
+      "name": "개포자이프레지던스",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/357824808",
+      "osmBase": "2026-12-26T12:14:22Z",
+      "quality": {
+        "officialBuildings": 35,
+        "coreBuildings": 35,
+        "named": 35,
+        "heightTagged": 35,
+        "boundaryName": "개포자이프레지던스아파트",
+        "boundaryBasis": "contains",
+        "nameScore": 1,
+        "siteArea": 155578
+      },
+      "raw": [
+        {
+          "file": "raw/open/a10023348-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "f614c9c88718940228561fbbaa917d676ecbd1e4bb2241917eff38da6b10931e",
+          "bytes": 306211
+        },
+        {
+          "file": "raw/open/a10023348-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "86088cf52ee5b3842f6d00c931dae0d6b38b7768eff4ae7d5397c94d57121195",
+          "bytes": 7481
+        },
+        {
+          "file": "raw/open/terrarium-z14-13974-6349.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13974/6349.png",
+          "sha256": "b8ebc7286c4334409c684e2d9c66d517908448b447b0c4aebeec04d1a7f455e9",
+          "bytes": 87700
+        },
+        {
+          "file": "raw/open/terrarium-z14-13975-6349.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13975/6349.png",
+          "sha256": "42b6149251866be62172f92cab8841cbb811dee0277dbbb1227b2b4c3dc74438",
+          "bytes": 92135
+        }
+      ]
+    },
+    "a10025203": {
+      "catalogId": "A10025203",
+      "name": "디에이치 아너힐즈",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/357824807",
+      "osmBase": "2026-12-20T05:07:21Z",
+      "quality": {
+        "officialBuildings": 23,
+        "coreBuildings": 23,
+        "named": 23,
+        "heightTagged": 23,
+        "boundaryName": "디에이치아너힐즈아파트",
+        "boundaryBasis": "contains",
+        "nameScore": 1,
+        "siteArea": 74698
+      },
+      "raw": [
+        {
+          "file": "raw/open/a10025203-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "7b20de4b468e1a9b3dfe4e0d26eeb9f2fce798996aec34999599f339f220e8ec",
+          "bytes": 155031
+        },
+        {
+          "file": "raw/open/a10025203-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "be6e872a1ec3d5d69a3f4eec9c041c7409ce6152e2cf2c8eb6233389443192aa",
+          "bytes": 5889
+        },
+        {
+          "file": "raw/open/terrarium-z14-13974-6349.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13974/6349.png",
+          "sha256": "b8ebc7286c4334409c684e2d9c66d517908448b447b0c4aebeec04d1a7f455e9",
+          "bytes": 87700
+        },
+        {
+          "file": "raw/open/terrarium-z14-13975-6349.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13975/6349.png",
+          "sha256": "42b6149251866be62172f92cab8841cbb811dee0277dbbb1227b2b4c3dc74438",
+          "bytes": 92135
+        }
+      ]
+    },
+    "a13824006": {
+      "catalogId": "A13824006",
+      "name": "잠실파크리오",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/471733248",
+      "osmBase": "2026-12-20T05:07:21Z",
+      "quality": {
+        "officialBuildings": 66,
+        "coreBuildings": 66,
+        "named": 66,
+        "heightTagged": 66,
+        "boundaryName": "잠실 파크리오",
+        "boundaryBasis": "contains",
+        "nameScore": 1,
+        "siteArea": 259573
+      },
+      "raw": [
+        {
+          "file": "raw/open/a13824006-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "19a7d8dc97e96535a9e945df43920db4d5a3c25627a2179202b7a407303ee2ef",
+          "bytes": 680098
+        },
+        {
+          "file": "raw/open/a13824006-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "d5571b524e968d16f2b731b0f25ad7887e96c1a929494352d25745a5da84af47",
+          "bytes": 4027
+        },
+        {
+          "file": "raw/open/terrarium-z14-13976-6347.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13976/6347.png",
+          "sha256": "c5a137c33ebb670a905a8fb338688d5645b5a41149a5f5bff802022420047e16",
+          "bytes": 78736
+        },
+        {
+          "file": "raw/open/terrarium-z14-13977-6347.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13977/6347.png",
+          "sha256": "acaa6aa884686e629f71c43189418435da580299455ce41a69f3b5d563b90316",
+          "bytes": 78932
+        }
+      ]
+    },
+    "a13820201": {
+      "catalogId": "A13820201",
+      "name": "올림픽훼밀리타운",
+      "built": "2026-12-26",
+      "boundary": "https://www.openstreetmap.org/way/418641946",
+      "osmBase": "2026-12-26T12:19:35Z",
+      "quality": {
+        "officialBuildings": 56,
+        "coreBuildings": 34,
+        "named": 0,
+        "heightTagged": 34,
+        "boundaryName": "올림픽훼미리타운아파트 2단지",
+        "boundaryBasis": "contains",
+        "nameScore": 0.61,
+        "siteArea": 179201
+      },
+      "raw": [
+        {
+          "file": "raw/open/a13820201-area.json",
+          "url": "Overpass API: buildings, highways and named places in the world square",
+          "sha256": "6f6625b90f0dee7500b78a5cfb3cd2b5261e454569ae3b799183e670f38ef985",
+          "bytes": 182460
+        },
+        {
+          "file": "raw/open/a13820201-boundary.json",
+          "url": "Overpass API: landuse=residential around the catalog coordinate",
+          "sha256": "69d048d36a70081ea478c5a0df049443e1b12e726474d5247806969f15840d31",
+          "bytes": 2133
+        },
+        {
+          "file": "raw/open/terrarium-z14-13976-6348.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13976/6348.png",
+          "sha256": "9f11b5afc9fb18c306ef390a11956f80a3f16bdfdbf8594198c01f50d0781821",
+          "bytes": 71421
+        },
+        {
+          "file": "raw/open/terrarium-z14-13976-6349.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13976/6349.png",
+          "sha256": "9ce689b95242905960792536c7078e91059a8b658900c6a0c7eb716d04cd2183",
+          "bytes": 88321
+        },
+        {
+          "file": "raw/open/terrarium-z14-13977-6348.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13977/6348.png",
+          "sha256": "755e5110f157aa37a3b1507dbd65a10ac32b7ba8a2aa7887074f9583e728d5cd",
+          "bytes": 75497
+        },
+        {
+          "file": "raw/open/terrarium-z14-13977-6349.png",
+          "url": "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/14/13977/6349.png",
+          "sha256": "6bde250ba804353436a5e466a084aa031d3f91d6d077671a39837ec0def60be3",
+          "bytes": 69839
+        }
+      ]
     }
   },
   "referencePlaces": {

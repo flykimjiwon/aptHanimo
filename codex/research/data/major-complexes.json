@@ -22,56 +22,56 @@
    "name": "래미안원베일리",
    "district": "서초구",
    "households": 2990,
-   "world": null
+   "world": "a10023043"
   },
   {
    "id": "A13704104",
    "name": "반포자이",
    "district": "서초구",
    "households": 3410,
-   "world": null
+   "world": "a13704104"
   },
   {
    "id": "A14077902",
    "name": "한남더힐",
    "district": "용산구",
    "households": 600,
-   "world": null
+   "world": "a14077902"
   },
   {
    "id": "A10025192",
    "name": "나인원 한남",
    "district": "용산구",
    "households": 341,
-   "world": null
+   "world": "a10025192"
   },
   {
    "id": "A10027118",
    "name": "경희궁자이2단지 아파트",
    "district": "종로구",
    "households": 1148,
-   "world": null
+   "world": "a10027118"
   },
   {
    "id": "A13585402",
    "name": "타워팰리스2차",
    "district": "강남구",
    "households": 813,
-   "world": null
+   "world": "a13585402"
   },
   {
    "id": "A13379401",
    "name": "성수갤러리아포레",
    "district": "성동구",
    "households": 230,
-   "world": null
+   "world": "a13379401"
   },
   {
    "id": "A10024503",
    "name": "아크로 서울포레스트",
    "district": "성동구",
    "households": 280,
-   "world": null
+   "world": "a10024503"
   },
   {
    "id": "A10026988",
@@ -85,7 +85,7 @@
    "name": "래미안첼리투스",
    "district": "용산구",
    "households": 460,
-   "world": null
+   "world": "a10027908"
   },
   {
    "id": "A12175203",
@@ -99,7 +99,7 @@
    "name": "헬리오시티아파트",
    "district": "송파구",
    "households": 9510,
-   "world": null
+   "world": "a10025850"
   },
   {
    "id": "A10021122",
@@ -134,35 +134,35 @@
    "name": "도곡렉슬",
    "district": "강남구",
    "households": 3002,
-   "world": null
+   "world": "a13527203"
   },
   {
    "id": "A10027800",
    "name": "래미안 대치 팰리스",
    "district": "강남구",
    "households": 1608,
-   "world": null
+   "world": "a10027800"
   },
   {
    "id": "A10023348",
    "name": "개포자이프레지던스",
    "district": "강남구",
    "households": 3375,
-   "world": null
+   "world": "a10023348"
   },
   {
    "id": "A10025203",
    "name": "디에이치 아너힐즈",
    "district": "강남구",
    "households": 1320,
-   "world": null
+   "world": "a10025203"
   },
   {
    "id": "A15805115",
    "name": "목동7단지",
    "district": "양천구",
    "households": 2550,
-   "world": null
+   "world": "a15805115"
   },
   {
    "id": "A15089421",
@@ -190,7 +190,7 @@
    "name": "옥수파크힐스아파트",
    "district": "성동구",
    "households": 1636,
-   "world": null
+   "world": "a10026748"
   },
   {
    "id": "A13375907",
@@ -225,14 +225,14 @@
    "name": "금천롯데캐슬골드파크1차아파트",
    "district": "금천구",
    "households": 1743,
-   "world": null
+   "world": "a10027188"
   },
   {
    "id": "A10026816",
    "name": "아크로타워스퀘어",
    "district": "영등포구",
    "households": 1221,
-   "world": null
+   "world": "a10026816"
   },
   {
    "id": "A13790929",
@@ -253,7 +253,7 @@
    "name": "잠실파크리오",
    "district": "송파구",
    "households": 6864,
-   "world": null
+   "world": "a13824006"
   },
   {
    "id": "A13805002",
@@ -267,7 +267,7 @@
    "name": "올림픽훼밀리타운",
    "district": "송파구",
    "households": 4494,
-   "world": null
+   "world": "a13820201"
   },
   {
    "id": "A10020344",
@@ -323,7 +323,7 @@
    "name": "강서힐스테이트아파트",
    "district": "강서구",
    "households": 2603,
-   "world": null
+   "world": "a15701007"
   },
   {
    "id": "A15180705",
@@ -351,14 +351,14 @@
    "name": "관악벽산타운5단지",
    "district": "금천구",
    "households": 2810,
-   "world": null
+   "world": "a15303205"
   },
   {
    "id": "A13202312",
    "name": "방학신동아1단지",
    "district": "도봉구",
    "households": 3169,
-   "world": null
+   "world": "a13202312"
   },
   {
    "id": "A15605103",
@@ -372,7 +372,7 @@
    "name": "행당대림",
    "district": "성동구",
    "households": 2399,
-   "world": null
+   "world": "a13307204"
   },
   {
    "id": "A15807606",
@@ -393,14 +393,14 @@
    "name": "녹번역e편한세상캐슬",
    "district": "은평구",
    "households": 2569,
-   "world": null
+   "world": "a10024831"
   },
   {
    "id": "A10045302",
    "name": "신당남산타운(분양)",
    "district": "중구",
    "households": 3118,
-   "world": null
+   "world": "a10045302"
   },
   {
    "id": "A13113007",

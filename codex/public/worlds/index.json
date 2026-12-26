@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-04",
+  "updated": "2026-12-26",
   "worlds": [
     {
       "id": "xi",
@@ -95,6 +95,339 @@
       }
     },
     {
+      "id": "a10023348",
+      "name": "개포자이프레지던스",
+      "district": "강남구",
+      "address": "강남구 삼성로 14",
+      "households": 3375,
+      "buildings": 35,
+      "approved": "2023-02-28",
+      "basis": "open",
+      "coreBuildings": 35,
+      "catalogId": "A10023348",
+      "checked": "2026-12-26",
+      "near": {
+        "station": {
+          "name": "개포동",
+          "metres": 603
+        },
+        "school": {
+          "name": "서울개포초등학교",
+          "metres": 130
+        },
+        "park": {
+          "name": "근린공원",
+          "metres": 119
+        },
+        "mart": {
+          "name": "개포자이 프레지던스 상가",
+          "metres": 313
+        }
+      }
+    },
+    {
+      "id": "a13527203",
+      "name": "도곡렉슬",
+      "district": "강남구",
+      "address": "강남구 선릉로 221",
+      "households": 3002,
+      "buildings": 34,
+      "approved": "2006-01-27",
+      "basis": "open",
+      "coreBuildings": 34,
+      "catalogId": "A13527203",
+      "checked": "2026-12-26",
+      "near": {
+        "station": {
+          "name": "한티",
+          "metres": 351
+        },
+        "school": {
+          "name": "중앙대학교 사범대학 부속고등학교",
+          "metres": 238
+        },
+        "park": {
+          "name": "도곡햇살공원",
+          "metres": 287
+        },
+        "mart": {
+          "name": "홈플러스 익스프레스",
+          "metres": 310
+        }
+      }
+    },
+    {
+      "id": "a10025203",
+      "name": "디에이치 아너힐즈",
+      "district": "강남구",
+      "address": "강남구 삼성로 11",
+      "households": 1320,
+      "buildings": 23,
+      "approved": "2019-08-29",
+      "basis": "open",
+      "coreBuildings": 23,
+      "catalogId": "A10025203",
+      "checked": "2026-12-26",
+      "near": {
+        "station": {
+          "name": "개포동",
+          "metres": 571
+        },
+        "school": {
+          "name": "경기여자고등학교",
+          "metres": 312
+        },
+        "park": {
+          "name": "개포공원",
+          "metres": 158
+        },
+        "mart": {
+          "name": "개포연금매장",
+          "metres": 566
+        }
+      }
+    },
+    {
+      "id": "a10027800",
+      "name": "래미안 대치 팰리스",
+      "district": "강남구",
+      "address": "강남구 삼성로51길 37",
+      "households": 1608,
+      "buildings": 17,
+      "approved": "2015-09-22",
+      "basis": "open",
+      "coreBuildings": 13,
+      "catalogId": "A10027800",
+      "checked": "2026-12-26",
+      "near": {
+        "station": {
+          "name": "도곡",
+          "metres": 439
+        },
+        "school": {
+          "name": "프로세스 논술학원",
+          "metres": 375
+        },
+        "park": {
+          "name": "까치공원",
+          "metres": 325
+        },
+        "mart": {
+          "name": "노브랜드",
+          "metres": 388
+        }
+      }
+    },
+    {
+      "id": "a13585402",
+      "name": "타워팰리스2차",
+      "district": "강남구",
+      "address": "강남구 언주로30길 57",
+      "households": 813,
+      "buildings": 2,
+      "approved": "2003-02-28",
+      "basis": "open",
+      "coreBuildings": 2,
+      "catalogId": "A13585402",
+      "checked": "2026-12-26",
+      "near": {
+        "station": {
+          "name": "도곡",
+          "metres": 142
+        },
+        "school": {
+          "name": "숙명여자중/고등학교",
+          "metres": 233
+        },
+        "park": {
+          "name": "늘벗공원",
+          "metres": 218
+        },
+        "mart": {
+          "name": "스타슈퍼",
+          "metres": 77
+        }
+      }
+    },
+    {
+      "id": "a15701007",
+      "name": "강서힐스테이트아파트",
+      "district": "강서구",
+      "address": "강서구 우현로 67",
+      "households": 2603,
+      "buildings": 37,
+      "approved": "2015-08-19",
+      "basis": "open",
+      "coreBuildings": 37,
+      "catalogId": "A15701007",
+      "checked": "2026-12-26",
+      "near": {
+        "station": {
+          "name": "우장산",
+          "metres": 421
+        },
+        "school": {
+          "name": "서울내발산초등학교",
+          "metres": 565
+        },
+        "park": {
+          "name": "코끼리 놀이터",
+          "metres": 172
+        },
+        "mart": {
+          "name": "예스마트",
+          "metres": 288
+        }
+      }
+    },
+    {
+      "id": "a15303205",
+      "name": "관악벽산타운5단지",
+      "district": "금천구",
+      "address": "금천구 금하로 816",
+      "households": 2810,
+      "buildings": 25,
+      "approved": "2004-08-06",
+      "basis": "open",
+      "coreBuildings": 24,
+      "catalogId": "A15303205",
+      "checked": "2026-12-26",
+      "near": {
+        "school": {
+          "name": "서울금동초등학교",
+          "metres": 237
+        },
+        "park": {
+          "name": "어린이놀이터",
+          "metres": 302
+        },
+        "mart": {
+          "name": "보물마트",
+          "metres": 850
+        }
+      }
+    },
+    {
+      "id": "a10027188",
+      "name": "금천롯데캐슬골드파크1차아파트",
+      "district": "금천구",
+      "address": "금천구 벚꽃로 40",
+      "households": 1743,
+      "buildings": 11,
+      "approved": "2016-11-30",
+      "basis": "open",
+      "coreBuildings": 11,
+      "catalogId": "A10027188",
+      "checked": "2026-12-26",
+      "near": {
+        "station": {
+          "name": "금천구청",
+          "metres": 442
+        },
+        "school": {
+          "name": "서울금나래초등학교",
+          "metres": 232
+        },
+        "park": {
+          "name": "도하공원",
+          "metres": 138
+        },
+        "mart": {
+          "name": "롯데마트",
+          "metres": 242
+        }
+      }
+    },
+    {
+      "id": "a13202312",
+      "name": "방학신동아1단지",
+      "district": "도봉구",
+      "address": "도봉구 시루봉로 107",
+      "households": 3169,
+      "buildings": 30,
+      "approved": "1986-12-31",
+      "basis": "open",
+      "coreBuildings": 30,
+      "catalogId": "A13202312",
+      "checked": "2026-12-26",
+      "near": {
+        "school": {
+          "name": "서울신학초등학교",
+          "metres": 268
+        },
+        "park": {
+          "name": "놀이터",
+          "metres": 188
+        },
+        "mart": {
+          "name": "롯데슈퍼",
+          "metres": 146
+        }
+      }
+    },
+    {
+      "id": "a10023043",
+      "name": "래미안원베일리",
+      "district": "서초구",
+      "address": "서초구 반포대로 333",
+      "households": 2990,
+      "buildings": 23,
+      "approved": "2023-08-30",
+      "basis": "open",
+      "coreBuildings": 23,
+      "catalogId": "A10023043",
+      "checked": "2026-12-26",
+      "near": {
+        "station": {
+          "name": "신반포",
+          "metres": 387
+        },
+        "school": {
+          "name": "신반포중학교",
+          "metres": 226
+        },
+        "park": {
+          "name": "플라워러버가든",
+          "metres": 245
+        },
+        "mart": {
+          "name": "도시곳간",
+          "metres": 237
+        }
+      }
+    },
+    {
+      "id": "a13704104",
+      "name": "반포자이",
+      "district": "서초구",
+      "address": "서초구 신반포로 270",
+      "households": 3410,
+      "buildings": 44,
+      "approved": "2009-03-13",
+      "basis": "open",
+      "coreBuildings": 44,
+      "catalogId": "A13704104",
+      "checked": "2026-12-26",
+      "near": {
+        "station": {
+          "name": "사평",
+          "metres": 261
+        },
+        "school": {
+          "name": "원촌중학교",
+          "metres": 74
+        },
+        "park": {
+          "name": "솔향기 마당",
+          "metres": 166
+        },
+        "mart": {
+          "name": "홈플러스익스프레스반포점",
+          "metres": 53
+        }
+      }
+    },
+    {
       "id": "a10026207",
       "name": "서울숲리버뷰자이아파트",
       "district": "성동구",
@@ -126,6 +459,37 @@
       }
     },
     {
+      "id": "a13379401",
+      "name": "성수갤러리아포레",
+      "district": "성동구",
+      "address": "성동구 서울숲2길 32-14",
+      "households": 230,
+      "buildings": 2,
+      "approved": "2011-07-29",
+      "basis": "open",
+      "coreBuildings": 2,
+      "catalogId": "A13379401",
+      "checked": "2026-12-26",
+      "near": {
+        "station": {
+          "name": "서울숲",
+          "metres": 321
+        },
+        "school": {
+          "name": "성수중고등학교",
+          "metres": 402
+        },
+        "park": {
+          "name": "숲속놀이터",
+          "metres": 382
+        },
+        "mart": {
+          "name": "평화식품",
+          "metres": 300
+        }
+      }
+    },
+    {
       "id": "a10027602",
       "name": "신금호파크자이아파트",
       "district": "성동구",
@@ -153,6 +517,68 @@
         "mart": {
           "name": "태양할인마트",
           "metres": 796
+        }
+      }
+    },
+    {
+      "id": "a10024503",
+      "name": "아크로 서울포레스트",
+      "district": "성동구",
+      "address": "성동구 왕십리로 83-21",
+      "households": 280,
+      "buildings": 2,
+      "approved": "2020-11-12",
+      "basis": "open",
+      "coreBuildings": 3,
+      "catalogId": "A10024503",
+      "checked": "2026-12-26",
+      "near": {
+        "station": {
+          "name": "서울숲",
+          "metres": 123
+        },
+        "school": {
+          "name": "경일중고등학교",
+          "metres": 368
+        },
+        "park": {
+          "name": "숲속놀이터",
+          "metres": 408
+        },
+        "mart": {
+          "name": "평화식품",
+          "metres": 495
+        }
+      }
+    },
+    {
+      "id": "a10026748",
+      "name": "옥수파크힐스아파트",
+      "district": "성동구",
+      "address": "성동구 매봉길 50",
+      "households": 1636,
+      "buildings": 25,
+      "approved": "2016-11-09",
+      "basis": "open",
+      "coreBuildings": 18,
+      "catalogId": "A10026748",
+      "checked": "2026-12-26",
+      "near": {
+        "station": {
+          "name": "금호",
+          "metres": 184
+        },
+        "school": {
+          "name": "서울방송고등학교",
+          "metres": 327
+        },
+        "park": {
+          "name": "팔각정",
+          "metres": 301
+        },
+        "mart": {
+          "name": "태양할인마트",
+          "metres": 506
         }
       }
     },
@@ -281,6 +707,339 @@
       }
     },
     {
+      "id": "a13307204",
+      "name": "행당대림",
+      "district": "성동구",
+      "address": "성동구 행당로 79",
+      "households": 2399,
+      "buildings": 31,
+      "approved": "2000-12-30",
+      "basis": "open",
+      "coreBuildings": 35,
+      "catalogId": "A13307204",
+      "checked": "2026-12-26",
+      "near": {
+        "station": {
+          "name": "행당",
+          "metres": 266
+        },
+        "school": {
+          "name": "서울행현초등학교",
+          "metres": 215
+        },
+        "park": {
+          "name": "논골새싹공원",
+          "metres": 207
+        },
+        "mart": {
+          "name": "헬스디씨마트",
+          "metres": 141
+        }
+      }
+    },
+    {
+      "id": "a13820201",
+      "name": "올림픽훼밀리타운",
+      "district": "송파구",
+      "address": "송파구 중대로 24",
+      "households": 4494,
+      "buildings": 56,
+      "approved": "1988-12-21",
+      "basis": "open",
+      "coreBuildings": 34,
+      "catalogId": "A13820201",
+      "checked": "2026-12-26",
+      "near": {
+        "station": {
+          "name": "가락시장",
+          "metres": 528
+        },
+        "school": {
+          "name": "서울가원초등학교",
+          "metres": 334
+        },
+        "park": {
+          "name": "호순이 어린이공원",
+          "metres": 189
+        },
+        "mart": {
+          "name": "롯데마트",
+          "metres": 409
+        }
+      }
+    },
+    {
+      "id": "a13824006",
+      "name": "잠실파크리오",
+      "district": "송파구",
+      "address": "송파구 올림픽로 435",
+      "households": 6864,
+      "buildings": 66,
+      "approved": "2008-08-29",
+      "basis": "open",
+      "coreBuildings": 66,
+      "catalogId": "A13824006",
+      "checked": "2026-12-26",
+      "near": {
+        "station": {
+          "name": "몽촌토성",
+          "metres": 448
+        },
+        "school": {
+          "name": "서울잠실초등학교",
+          "metres": 147
+        },
+        "park": {
+          "name": "온조마루근린공원",
+          "metres": 110
+        },
+        "mart": {
+          "name": "(주)신세계마트",
+          "metres": 624
+        }
+      }
+    },
+    {
+      "id": "a10025850",
+      "name": "헬리오시티아파트",
+      "district": "송파구",
+      "address": "송파구 송파대로 345",
+      "households": 9510,
+      "buildings": 84,
+      "approved": "2018-12-28",
+      "basis": "open",
+      "coreBuildings": 84,
+      "catalogId": "A10025850",
+      "checked": "2026-12-26",
+      "near": {
+        "station": {
+          "name": "송파",
+          "metres": 493
+        },
+        "school": {
+          "name": "서울가락초등학교",
+          "metres": 284
+        },
+        "park": {
+          "name": "헬리오시티 파크밴드",
+          "metres": 25
+        },
+        "mart": {
+          "name": "가락 알파마트",
+          "metres": 324
+        }
+      }
+    },
+    {
+      "id": "a15805115",
+      "name": "목동7단지",
+      "district": "양천구",
+      "address": "양천구 목동로 212",
+      "households": 2550,
+      "buildings": 34,
+      "approved": "1986-10-06",
+      "basis": "open",
+      "coreBuildings": 30,
+      "catalogId": "A15805115",
+      "checked": "2026-12-26",
+      "near": {
+        "station": {
+          "name": "목동",
+          "metres": 348
+        },
+        "school": {
+          "name": "서울서정초등학교",
+          "metres": 442
+        },
+        "park": {
+          "name": "오목공원",
+          "metres": 492
+        },
+        "mart": {
+          "name": "E-Mart",
+          "metres": 385
+        }
+      }
+    },
+    {
+      "id": "a10026816",
+      "name": "아크로타워스퀘어",
+      "district": "영등포구",
+      "address": "영등포구 국회대로54길 10",
+      "households": 1221,
+      "buildings": 7,
+      "approved": "2017-08-30",
+      "basis": "open",
+      "coreBuildings": 8,
+      "catalogId": "A10026816",
+      "checked": "2026-12-26",
+      "near": {
+        "station": {
+          "name": "영등포시장",
+          "metres": 217
+        },
+        "school": {
+          "name": "서울영중초등학교",
+          "metres": 298
+        },
+        "park": {
+          "name": "역사공원",
+          "metres": 155
+        },
+        "mart": {
+          "name": "영등포중앙시장",
+          "metres": 419
+        }
+      }
+    },
+    {
+      "id": "a10025192",
+      "name": "나인원 한남",
+      "district": "용산구",
+      "address": "용산구 한남대로 91",
+      "households": 341,
+      "buildings": 9,
+      "approved": "2019-11-13",
+      "basis": "open",
+      "coreBuildings": 9,
+      "catalogId": "A10025192",
+      "checked": "2026-12-26",
+      "near": {
+        "station": {
+          "name": "한강진",
+          "metres": 422
+        },
+        "school": {
+          "name": "서울한남초등학교",
+          "metres": 325
+        },
+        "park": {
+          "name": "매봉산유아숲체험원",
+          "metres": 679
+        },
+        "mart": {
+          "name": "고향마트",
+          "metres": 233
+        }
+      }
+    },
+    {
+      "id": "a10027908",
+      "name": "래미안첼리투스",
+      "district": "용산구",
+      "address": "용산구 이촌로 300",
+      "households": 460,
+      "buildings": 3,
+      "approved": "2015-07-30",
+      "basis": "open",
+      "coreBuildings": 3,
+      "catalogId": "A10027908",
+      "checked": "2026-12-26",
+      "near": {
+        "station": {
+          "name": "서빙고",
+          "metres": 771
+        },
+        "school": {
+          "name": "중경고등학고",
+          "metres": 401
+        },
+        "park": {
+          "name": "이촌한강공원",
+          "metres": 251
+        }
+      }
+    },
+    {
+      "id": "a14077902",
+      "name": "한남더힐",
+      "district": "용산구",
+      "address": "용산구 독서당로 111",
+      "households": 600,
+      "buildings": 32,
+      "approved": "2011-01-07",
+      "basis": "open",
+      "coreBuildings": 32,
+      "catalogId": "A14077902",
+      "checked": "2026-12-26",
+      "near": {
+        "station": {
+          "name": "한강진",
+          "metres": 744
+        },
+        "school": {
+          "name": "서울한남초등학교",
+          "metres": 424
+        },
+        "park": {
+          "name": "매봉산유아숲체험원",
+          "metres": 342
+        },
+        "mart": {
+          "name": "에피세리",
+          "metres": 190
+        }
+      }
+    },
+    {
+      "id": "a10024831",
+      "name": "녹번역e편한세상캐슬",
+      "district": "은평구",
+      "address": "은평구 은평로 220",
+      "households": 2569,
+      "buildings": 32,
+      "approved": "2021-05-27",
+      "basis": "open",
+      "coreBuildings": 25,
+      "catalogId": "A10024831",
+      "checked": "2026-12-26",
+      "near": {
+        "station": {
+          "name": "녹번",
+          "metres": 395
+        },
+        "school": {
+          "name": "은평초등학교",
+          "metres": 348
+        },
+        "park": {
+          "name": "녹번동 근린공원",
+          "metres": 461
+        }
+      }
+    },
+    {
+      "id": "a10027118",
+      "name": "경희궁자이2단지 아파트",
+      "district": "종로구",
+      "address": "종로구 송월길 99",
+      "households": 1148,
+      "buildings": 14,
+      "approved": "2017-02-24",
+      "basis": "open",
+      "coreBuildings": 14,
+      "catalogId": "A10027118",
+      "checked": "2026-12-26",
+      "near": {
+        "station": {
+          "name": "서대문",
+          "metres": 561
+        },
+        "school": {
+          "name": "서울금화초등학교",
+          "metres": 226
+        },
+        "park": {
+          "name": "달바위공원",
+          "metres": 161
+        },
+        "mart": {
+          "name": "독립문영천시장 성진청과",
+          "metres": 103
+        }
+      }
+    },
+    {
       "id": "a10026881",
       "name": "서울역센트럴자이아파트",
       "district": "중구",
@@ -307,6 +1066,37 @@
         },
         "mart": {
           "name": "GS슈퍼",
+          "metres": 148
+        }
+      }
+    },
+    {
+      "id": "a10045302",
+      "name": "신당남산타운(분양)",
+      "district": "중구",
+      "address": "중구 다산로 32",
+      "households": 3118,
+      "buildings": 35,
+      "approved": "2002-05-25",
+      "basis": "open",
+      "coreBuildings": 42,
+      "catalogId": "A10045302",
+      "checked": "2026-12-26",
+      "near": {
+        "station": {
+          "name": "버티고개",
+          "metres": 234
+        },
+        "school": {
+          "name": "서울방송고등학교",
+          "metres": 191
+        },
+        "park": {
+          "name": "쌈지공원",
+          "metres": 94
+        },
+        "mart": {
+          "name": "동일할인마트",
           "metres": 148
         }
       }

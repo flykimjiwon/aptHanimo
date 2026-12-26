@@ -26,11 +26,15 @@ def mat(name, color, rough=0.8, metal=0.0, emit=None, strength=0.0):
     if emit:
         b.inputs["Emission Color"].default_value = (*emit, 1)
         b.inputs["Emission Strength"].default_value = strength
+    if CUTE and name not in ("ground", "asphalt", "walk", "foot", "line", "yellow", "lawn"):   # 모서리를 렌더 때 둥글려 점토·장난감처럼 보이게 한다
+        bev = m.node_tree.nodes.new("ShaderNodeBevel"); bev.samples = 4; bev.inputs["Radius"].default_value = 0.22
+        m.node_tree.links.new(bev.outputs["Normal"], b.inputs["Normal"])
     return m
 def hexc(h):
     h = h.lstrip("#"); c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
     return tuple(x ** 2.2 for x in c)
 DUSK = any("dusk" in v for v in VIEWS)
+CUTE = any(v.startswith("cute") for v in VIEWS)   # 앱의 초록 정원 팔레트를 닮은 장난감 모형 느낌
 M = {
     "ground": mat("ground", hexc("#8d8f86"), 0.95),
     "asphalt": mat("asphalt", hexc("#4a4c4f"), 0.85),
@@ -63,6 +67,13 @@ M = {
     "carC": mat("carC", hexc("#8b1f24"), 0.25, 0.4), "carD": mat("carD", hexc("#6f7a84"), 0.25, 0.6),
     "play": mat("play", hexc("#d98a52"), 0.9),
 }
+if CUTE:
+    for k, h in {"ground": "#cfdcbc", "asphalt": "#8a9194", "walk": "#e9dfc8", "foot": "#ead9b8", "line": "#ffffff", "yellow": "#f6cf6b",
+                 "lawn": "#b4cc91", "trunk": "#a98a6a", "leafA": "#6f9c68", "leafB": "#92b575", "leafC": "#f4c4d4", "white": "#f6eed8",
+                 "cream": "#efe2c4", "stone": "#d8c7a8", "charcoal": "#9bb6a5", "accent": "#d98e68", "glass": "#5f9296", "frame": "#ffffff",
+                 "steel": "#d5dcd9", "roofgreen": "#a9c7b0", "roofgrey": "#e9c9b6", "brick": "#e6ab93", "beige": "#ead4ae", "grey": "#cfd8cf",
+                 "dark": "#6d7b78", "carA": "#fdf6e3", "carB": "#8fc7c0", "carC": "#f08f7a", "carD": "#f6cf6b"}.items():
+        b = M[k].node_tree.nodes["Principled BSDF"]; b.inputs["Base Color"].default_value = (*hexc(h), 1); b.inputs["Roughness"].default_value = 0.75; b.inputs["Metallic"].default_value = 0.0
 V = {k: [] for k in M}; F = {k: [] for k in M}   # bmesh 연산은 메쉬가 커지면 느려져 목록으로 쌓는다
 def add(m, verts, faces):
     base = len(V[m]); V[m].extend(verts); F[m].extend(tuple(base + i for i in f) for f in faces)
@@ -98,12 +109,12 @@ def obox(m, c, s, yaw=0.0):
                 x, y = dx * s[0], dy * s[1]
                 vs.append((c[0] + x * co - y * si, c[1] + x * si + y * co, c[2] + dz * s[2]))
     add(m, vs, CUBE_F)
-_t = bmesh.new(); bmesh.ops.create_icosphere(_t, subdivisions=2, radius=1.0); _t.verts.ensure_lookup_table()
+_t = bmesh.new(); bmesh.ops.create_icosphere(_t, subdivisions=3 if CUTE else 2, radius=1.0); _t.verts.ensure_lookup_table()
 ICO_V = [v.co.copy() for v in _t.verts]; ICO_F = [tuple(v.index for v in f.verts) for f in _t.faces]; _t.free()
 def blob(m, c, s, seed):
     off = Vector((seed, seed * 1.3, seed * 0.7)); vs = []
     for v in ICO_V:
-        k = 1 + noise.noise(v * 1.6 + off) * 0.22
+        k = 1 + noise.noise(v * 1.6 + off) * (0.08 if CUTE else 0.22)
         vs.append((c[0] + v.x * k * s[0], c[1] + v.y * k * s[1], c[2] + v.z * k * s[2]))
     add(m, vs, ICO_F)
 def cyl(m, c, r1, r2, h, seg=8):
@@ -115,14 +126,19 @@ def cyl(m, c, r1, r2, h, seg=8):
         a = 2 * math.pi * i / seg
         vs.append((c[0] + math.cos(a) * r2, c[1] + math.sin(a) * r2, c[2] + h / 2))
     add(m, vs, [(i, (i + 1) % seg, seg + (i + 1) % seg, seg + i) for i in range(seg)] + [tuple(range(seg, 2 * seg))])
+_n = [0]
+def flat(m, vs):               # 위를 보는 평면 한 장. 겹치는 조각이 같은 높이에 놓이면 그늘이 검게 깨져 조금씩 띄운다
+    _n[0] += 1; dz = (_n[0] % 40) * 0.0007; vs = [(x, y, z + dz) for x, y, z in vs]
+    a = sum(vs[i][0] * vs[(i + 1) % len(vs)][1] - vs[(i + 1) % len(vs)][0] * vs[i][1] for i in range(len(vs)))
+    add(m, vs if a > 0 else vs[::-1], [tuple(range(len(vs)))])
 def strip(m, pts, width, z):
     for a, b in zip(pts, pts[1:]):
         dx, dz = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dz)
         if L < 0.05: continue
         nx, nz = -dz / L * width / 2, dx / L * width / 2
-        add(m, [(a[0] + nx, -(a[1] + nz), z), (b[0] + nx, -(b[1] + nz), z), (b[0] - nx, -(b[1] - nz), z), (a[0] - nx, -(a[1] - nz), z)], [(3, 2, 1, 0)])
+        flat(m, [(a[0] + nx, -(a[1] + nz), z), (b[0] + nx, -(b[1] + nz), z), (b[0] - nx, -(b[1] - nz), z), (a[0] - nx, -(a[1] - nz), z)])
     for p in pts:
-        add(m, [(p[0] + math.cos(i * math.pi / 5) * width / 2, -p[1] + math.sin(i * math.pi / 5) * width / 2, z) for i in range(10)], [tuple(range(10))])
+        flat(m, [(p[0] + math.cos(i * math.pi / 5) * width / 2, -p[1] + math.sin(i * math.pi / 5) * width / 2, z) for i in range(10)])
 def tree(x, z, s=1.0, kind=None):
     kind = kind or random.choice(["A", "A", "B", "B", "C"])
     h = (3.2 + random.random() * 1.5) * s
@@ -340,7 +356,11 @@ total = 0
 for k in M:
     if not V[k]: continue
     me = bpy.data.meshes.new(k); me.from_pydata(V[k], [], F[k]); me.update()
-    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.to_mesh(me); total += len(bm.faces); bm.free()
+    total += len(me.polygons)
+    if k not in ("asphalt", "walk", "foot", "yellow"):
+        bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.to_mesh(me); bm.free()
+    if CUTE and k.startswith(("leaf", "car")):
+        for poly in me.polygons: poly.use_smooth = True
     me.materials.append(M[k]); scene.collection.objects.link(bpy.data.objects.new(k, me))
 log("meshes", total)
 
@@ -384,5 +404,15 @@ for v in VIEWS:
         shoot(v, P(q[0], q[1], 13), C + Vector((0, 0, 30)), 22)
     elif v == "dusk":
         scene.view_settings.exposure = 0.6; light(4, 285, 1.0, 0.25, (1, 0.6, 0.4)); shoot(v, C + Vector((-230, -280, 120)), C + Vector((0, 0, 38)), 36)
+    elif v == "cute_aerial":   # 먼 망원 + 얕은 심도 = 미니어처 느낌
+        scene.view_settings.exposure = -1.9; light(46, 215, 2.4, 0.3, (1, 0.96, 0.88))
+        cam.data.dof.use_dof = True; cam.data.dof.focus_distance = (Vector((300, -430, 330)) - Vector((0, 15, 25))).length; cam.data.dof.aperture_fstop = 0.9
+        shoot(v, C + Vector((300, -430, 330)), C + Vector((0, 15, 25)), 85)
+    elif v == "cute_street":
+        scene.view_settings.exposure = -1.9; light(42, 235, 2.4, 0.3, (1, 0.96, 0.88))
+        rd = max((p for p in roads if p["width"] >= 10), key=lambda p: -min(math.hypot(q[0] - CX, q[1] - CZ) for q in p["points"]))
+        q = min(rd["points"], key=lambda q: abs(math.hypot(q[0] - CX, q[1] - CZ) - 190))
+        cam.data.dof.use_dof = True; cam.data.dof.focus_distance = 150; cam.data.dof.aperture_fstop = 1.4
+        shoot(v, P(q[0], q[1], 34) + (P(q[0], q[1], 0) - C).normalized() * 60, C + Vector((0, 0, 18)), 30)
     elif v == "close":
         light(40, 200, 3.2, 0.3); shoot(v, C + Vector((95, -150, 60)), C + Vector((0, 10, 22)), 32)

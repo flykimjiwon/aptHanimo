@@ -118,6 +118,8 @@ export class IslandView {
       this.labelHost.append(button);
       this.labels.set(b.id, button);
     }
+    // Big complexes have dozens of buildings: smaller badges keep the model visible.
+    this.labelHost.dataset.dense = String(this.labels.size > 20);
     this.resize = new ResizeObserver(() => this.resizeCanvas());
     this.resize.observe(host);
     this.frames.observe(host, () => this.movement.reset());
