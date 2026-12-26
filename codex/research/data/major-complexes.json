@@ -1,0 +1,413 @@
+{
+ "checked": "2026-12-26",
+ "source": "OA-15818 / OpenAptInfo",
+ "sourceChecked": "2026-10-11",
+ "complexes": [
+  {
+   "id": "A10027205",
+   "name": "아크로리버파크",
+   "district": "서초구",
+   "households": 1612,
+   "world": null
+  },
+  {
+   "id": "A13776509",
+   "name": "래미안퍼스티지",
+   "district": "서초구",
+   "households": 2444,
+   "world": null
+  },
+  {
+   "id": "A10023043",
+   "name": "래미안원베일리",
+   "district": "서초구",
+   "households": 2990,
+   "world": null
+  },
+  {
+   "id": "A13704104",
+   "name": "반포자이",
+   "district": "서초구",
+   "households": 3410,
+   "world": null
+  },
+  {
+   "id": "A14077902",
+   "name": "한남더힐",
+   "district": "용산구",
+   "households": 600,
+   "world": null
+  },
+  {
+   "id": "A10025192",
+   "name": "나인원 한남",
+   "district": "용산구",
+   "households": 341,
+   "world": null
+  },
+  {
+   "id": "A10027118",
+   "name": "경희궁자이2단지 아파트",
+   "district": "종로구",
+   "households": 1148,
+   "world": null
+  },
+  {
+   "id": "A13585402",
+   "name": "타워팰리스2차",
+   "district": "강남구",
+   "households": 813,
+   "world": null
+  },
+  {
+   "id": "A13379401",
+   "name": "성수갤러리아포레",
+   "district": "성동구",
+   "households": 230,
+   "world": null
+  },
+  {
+   "id": "A10024503",
+   "name": "아크로 서울포레스트",
+   "district": "성동구",
+   "households": 280,
+   "world": null
+  },
+  {
+   "id": "A10026988",
+   "name": "트리마제",
+   "district": "성동구",
+   "households": 688,
+   "world": "a10026988"
+  },
+  {
+   "id": "A10027908",
+   "name": "래미안첼리투스",
+   "district": "용산구",
+   "households": 460,
+   "world": null
+  },
+  {
+   "id": "A12175203",
+   "name": "마포래미안푸르지오",
+   "district": "마포구",
+   "households": 3885,
+   "world": null
+  },
+  {
+   "id": "A10025850",
+   "name": "헬리오시티아파트",
+   "district": "송파구",
+   "households": 9510,
+   "world": null
+  },
+  {
+   "id": "A10021122",
+   "name": "올림픽파크포레온",
+   "district": "강동구",
+   "households": 12032,
+   "world": null
+  },
+  {
+   "id": "A13822004",
+   "name": "잠실엘스아파트",
+   "district": "송파구",
+   "households": 5678,
+   "world": null
+  },
+  {
+   "id": "A13822003",
+   "name": "잠실리센츠",
+   "district": "송파구",
+   "households": 5563,
+   "world": null
+  },
+  {
+   "id": "A13589802",
+   "name": "압구정현대아파트",
+   "district": "강남구",
+   "households": 3130,
+   "world": null
+  },
+  {
+   "id": "A13527203",
+   "name": "도곡렉슬",
+   "district": "강남구",
+   "households": 3002,
+   "world": null
+  },
+  {
+   "id": "A10027800",
+   "name": "래미안 대치 팰리스",
+   "district": "강남구",
+   "households": 1608,
+   "world": null
+  },
+  {
+   "id": "A10023348",
+   "name": "개포자이프레지던스",
+   "district": "강남구",
+   "households": 3375,
+   "world": null
+  },
+  {
+   "id": "A10025203",
+   "name": "디에이치 아너힐즈",
+   "district": "강남구",
+   "households": 1320,
+   "world": null
+  },
+  {
+   "id": "A15805115",
+   "name": "목동7단지",
+   "district": "양천구",
+   "households": 2550,
+   "world": null
+  },
+  {
+   "id": "A15089421",
+   "name": "여의도시범아파트",
+   "district": "영등포구",
+   "households": 1584,
+   "world": null
+  },
+  {
+   "id": "A10024691",
+   "name": "용산센트럴파크",
+   "district": "용산구",
+   "households": 1334,
+   "world": null
+  },
+  {
+   "id": "A10026207",
+   "name": "서울숲리버뷰자이아파트",
+   "district": "성동구",
+   "households": 1034,
+   "world": "a10026207"
+  },
+  {
+   "id": "A10026748",
+   "name": "옥수파크힐스아파트",
+   "district": "성동구",
+   "households": 1636,
+   "world": null
+  },
+  {
+   "id": "A13375907",
+   "name": "래미안옥수리버젠",
+   "district": "성동구",
+   "households": 1511,
+   "world": null
+  },
+  {
+   "id": "A10027920",
+   "name": "텐즈힐1단지",
+   "district": "성동구",
+   "households": 1369,
+   "world": "a10027920"
+  },
+  {
+   "id": "A10025263",
+   "name": "고덕 그라시움 아파트",
+   "district": "강동구",
+   "households": 4932,
+   "world": null
+  },
+  {
+   "id": "A10027817",
+   "name": "DMC파크뷰자이아파트",
+   "district": "서대문구",
+   "households": 4300,
+   "world": null
+  },
+  {
+   "id": "A10027188",
+   "name": "금천롯데캐슬골드파크1차아파트",
+   "district": "금천구",
+   "households": 1743,
+   "world": null
+  },
+  {
+   "id": "A10026816",
+   "name": "아크로타워스퀘어",
+   "district": "영등포구",
+   "households": 1221,
+   "world": null
+  },
+  {
+   "id": "A13790929",
+   "name": "신반포한신2차",
+   "district": "서초구",
+   "households": 1572,
+   "world": null
+  },
+  {
+   "id": "A14072701",
+   "name": "한가람아파트",
+   "district": "용산구",
+   "households": 2036,
+   "world": null
+  },
+  {
+   "id": "A13824006",
+   "name": "잠실파크리오",
+   "district": "송파구",
+   "households": 6864,
+   "world": null
+  },
+  {
+   "id": "A13805002",
+   "name": "올림픽선수기자촌아파트",
+   "district": "송파구",
+   "households": 5540,
+   "world": null
+  },
+  {
+   "id": "A13820201",
+   "name": "올림픽훼밀리타운",
+   "district": "송파구",
+   "households": 4494,
+   "world": null
+  },
+  {
+   "id": "A10020344",
+   "name": "이문아이파크자이",
+   "district": "동대문구",
+   "households": 4169,
+   "world": null
+  },
+  {
+   "id": "A10025010",
+   "name": "고덕 아르테온 아파트",
+   "district": "강동구",
+   "households": 4066,
+   "world": null
+  },
+  {
+   "id": "A13984005",
+   "name": "월계시영고층",
+   "district": "노원구",
+   "households": 3930,
+   "world": null
+  },
+  {
+   "id": "A13606004",
+   "name": "돈암한신한진아파트",
+   "district": "성북구",
+   "households": 3929,
+   "world": null
+  },
+  {
+   "id": "A14272304",
+   "name": "SK북한산시티아파트",
+   "district": "강북구",
+   "households": 3830,
+   "world": null
+  },
+  {
+   "id": "A12185004",
+   "name": "성산시영아파트",
+   "district": "마포구",
+   "households": 3710,
+   "world": null
+  },
+  {
+   "id": "A13822002",
+   "name": "잠실동트리지움",
+   "district": "송파구",
+   "households": 3696,
+   "world": null
+  },
+  {
+   "id": "A15701007",
+   "name": "강서힐스테이트아파트",
+   "district": "강서구",
+   "households": 2603,
+   "world": null
+  },
+  {
+   "id": "A15180705",
+   "name": "관악드림타운",
+   "district": "관악구",
+   "households": 3544,
+   "world": null
+  },
+  {
+   "id": "A14383205",
+   "name": "구의현대2단지",
+   "district": "광진구",
+   "households": 1606,
+   "world": null
+  },
+  {
+   "id": "A15209207",
+   "name": "개봉동현대아파트",
+   "district": "구로구",
+   "households": 2412,
+   "world": null
+  },
+  {
+   "id": "A15303205",
+   "name": "관악벽산타운5단지",
+   "district": "금천구",
+   "households": 2810,
+   "world": null
+  },
+  {
+   "id": "A13202312",
+   "name": "방학신동아1단지",
+   "district": "도봉구",
+   "households": 3169,
+   "world": null
+  },
+  {
+   "id": "A15605103",
+   "name": "신동아리버파크",
+   "district": "동작구",
+   "households": 1696,
+   "world": null
+  },
+  {
+   "id": "A13307204",
+   "name": "행당대림",
+   "district": "성동구",
+   "households": 2399,
+   "world": null
+  },
+  {
+   "id": "A15807606",
+   "name": "목동14단지",
+   "district": "양천구",
+   "households": 3100,
+   "world": null
+  },
+  {
+   "id": "A15003002",
+   "name": "영등포푸르지오",
+   "district": "영등포구",
+   "households": 2462,
+   "world": null
+  },
+  {
+   "id": "A10024831",
+   "name": "녹번역e편한세상캐슬",
+   "district": "은평구",
+   "households": 2569,
+   "world": null
+  },
+  {
+   "id": "A10045302",
+   "name": "신당남산타운(분양)",
+   "district": "중구",
+   "households": 3118,
+   "world": null
+  },
+  {
+   "id": "A13113007",
+   "name": "신내 데시앙포레",
+   "district": "중랑구",
+   "households": 1896,
+   "world": null
+  }
+ ]
+}
