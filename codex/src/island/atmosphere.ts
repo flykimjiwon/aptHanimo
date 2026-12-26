@@ -27,7 +27,7 @@ export class IslandAtmosphere {
     this.sun.position.set(site.center[0] - 215 * scale, 300 * scale, site.center[1] + 190 * scale);
     this.sun.target.position.set(site.center[0] - 35 * scale, 0, site.center[1] + 30 * scale);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(1024, 1024);
+    this.sun.shadow.mapSize.set(2048, 2048);
     Object.assign(this.sun.shadow.camera, {
       left: -250 * scale,
       right: 250 * scale,

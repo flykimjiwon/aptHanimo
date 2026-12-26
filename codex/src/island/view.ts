@@ -23,6 +23,7 @@ import type { VillageKit } from "./kit";
 import { islandLand } from "./land";
 import type { IslandPalette } from "./palettes";
 import { buildingBase, buildingCenter, HEIGHT_SCALE, type IslandSite, XI_SITE } from "./site";
+import { islandTown } from "./town";
 import { IslandWalk } from "./walk";
 
 export type IslandViewOptions = {
@@ -139,6 +140,7 @@ export class IslandView {
     next.add(
       islandLand(this.world, palette, this.site),
       islandGarden(this.world, palette, this.site, this.kit),
+      islandTown(this.world, palette, this.site),
     );
     for (const b of this.world.buildings.filter((b) => b.kind === "core"))
       next.add(islandBuilding(b, this.world, palette, this.kit));

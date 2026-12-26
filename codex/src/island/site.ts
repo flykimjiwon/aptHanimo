@@ -35,7 +35,8 @@ export const SITE_RING: readonly XY[] = [
   [-53.43, 10.42],
   [-56.68, -24.91],
 ];
-export const HEIGHT_SCALE = 0.55;
+// Real proportions: a 30-storey tower should read as one next to its neighbours.
+export const HEIGHT_SCALE = 1;
 export const RELIEF_SCALE = 0.35;
 export const SITE_CENTER: XY = [35, -30];
 export const SITE_BOUNDS = { minX: -57, maxX: 155, minZ: -177, maxZ: 116 } as const;
