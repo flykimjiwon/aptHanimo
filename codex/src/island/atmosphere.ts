@@ -11,7 +11,7 @@ import {
 import { disposeGroup } from "../scene/materials";
 import type { IslandPalette } from "./palettes";
 import { type IslandSite, XI_SITE } from "./site";
-import { SUN } from "./sun";
+import { SUN, setSun } from "./sun";
 
 export function siteScale(site: IslandSite): number {
   return Math.max(
@@ -26,9 +26,15 @@ export class IslandAtmosphere {
   private readonly hemisphere = new HemisphereLight("#f4f8ff", "#c8bfa8", 1.25);
   private readonly reach: number;
   private readonly home: { readonly sun: Vector3; readonly target: Vector3 };
+  private readonly away: number;
   private frame = "";
+  // True while the sun of a given day is shown in place of the studio light.
+  private day = false;
   constructor(site: IslandSite) {
     const scale = siteScale(site);
+    // A new scene is always lit by the studio light.
+    setSun(null);
+    this.away = 384 * scale;
     this.reach = 250 * scale;
     this.sun.target.position.set(site.center[0] - 35 * scale, 0, site.center[1] + 30 * scale);
     this.sun.position
@@ -71,11 +77,28 @@ export class IslandAtmosphere {
     shadow.position.set(site.center[0], -40, site.center[1]);
     this.group.add(this.sun, this.sun.target, this.hemisphere, shadow);
   }
+  // Lights the scene from another direction, or from the studio light again. A low winter sun
+  // throws shadows several times as long as the buildings are high, so the lamp stands further
+  // off and one shadow map covers the whole island however close the camera is.
+  aim(direction: Vector3 | null): void {
+    setSun(direction);
+    this.day = direction !== null;
+    this.home.sun
+      .copy(SUN)
+      .multiplyScalar(this.day ? this.span * 3.2 : this.away)
+      .add(this.home.target);
+    this.frame = "";
+  }
+  // Half the width of the one shadow map. Under a low sun it is wider on a small site: the
+  // shadow of a tower of 150 m is 500 m long in a winter morning.
+  private get span(): number {
+    return this.day ? Math.max(this.reach, 420) : this.reach;
+  }
   // One shadow map covers the whole island in the overview. Close up it is moved over what is
   // on screen, otherwise a person would be smaller than a few shadow pixels.
   frameShadow(center: Vector3, visible: number): void {
     const extent = Math.min(this.reach, 2 ** Math.ceil(Math.log2(visible + 12))),
-      wide = extent > this.reach * 0.6,
+      wide = this.day || extent > this.reach * 0.6,
       grid = extent / 8,
       snap = (value: number): number => Math.round(value / grid) * grid,
       x = snap(center.x),
@@ -84,7 +107,7 @@ export class IslandAtmosphere {
       frame = wide ? "wide" : `${extent}:${x}:${y}:${z}`;
     if (frame === this.frame) return;
     this.frame = frame;
-    const half = wide ? this.reach : extent,
+    const half = wide ? this.span : extent,
       camera = this.sun.shadow.camera;
     if (wide) {
       this.sun.position.copy(this.home.sun);
@@ -98,10 +121,10 @@ export class IslandAtmosphere {
       right: half,
       top: half,
       bottom: -half,
-      far: wide ? this.reach * 3.2 : 700,
+      far: wide ? this.span * (this.day ? 6.4 : 3.2) : 700,
     });
     camera.updateProjectionMatrix();
-    this.sun.shadow.normalBias = 0.6 * (half / this.reach) + 0.01;
+    this.sun.shadow.normalBias = 0.6 * (half / this.span) + 0.01;
   }
   setPalette(palette: IslandPalette): void {
     this.sun.color.set(palette.night ? "#c0d9ff" : "#fff3da");

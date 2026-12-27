@@ -1,3 +1,4 @@
+import type { NearPlace } from "../land/nearby";
 import { type Destination, KINDS } from "../people/destinations";
 import { PARTY_IDS, partyLabel, partySpeed, walkMinutes } from "../people/parties";
 import type { Preferences } from "./options";
@@ -11,7 +12,7 @@ export function walksMarkup(): string {
     (id) =>
       `<button type="button" data-walkers="${id}" aria-pressed="false"><img src="/models/people/party-${id}.webp" width="72" height="72" alt="" loading="lazy">${partyLabel(id)}</button>`,
   ).join("");
-  return `<section class="v-walks" aria-labelledby="v-walks-title"><h2 id="v-walks-title">누구와 어디까지 걸어볼까요?</h2><div class="v-party" role="group" aria-label="함께 걷는 사람">${faces}</div><div id="v-trip" class="v-trip" hidden><p><strong id="v-trip-name"></strong><span id="v-trip-left"></span></p><div class="v-trip-bar" aria-hidden="true"><span id="v-trip-done"></span></div><div class="v-trip-controls"><div class="v-rate" role="group" aria-label="보는 속도">${RATES.map((rate) => `<button type="button" data-rate="${rate}" aria-pressed="false">${rate}배속</button>`).join("")}</div><button type="button" data-action="trip-end">단지로 돌아오기</button></div></div><ul id="v-destinations" class="v-destinations" aria-label="걸어갈 곳"></ul><p class="v-walks-note">지도에 그려진 길을 따라, 큰길은 지도에 있는 횡단보도로 건너며 잰 거리예요. 횡단보도가 지도에 빠져 있을 수 있어서, 그래 보이는 길에는 따로 적어 두었으니 현장에서 확인해 보세요. 시간은 <span id="v-speed"></span> 걷는다고 보고 오르막을 더한 추정이고, 신호 대기와 단지 출입구 위치는 들어 있지 않아요.</p></section>`;
+  return `<section class="v-walks" aria-labelledby="v-walks-title"><h2 id="v-walks-title">누구와 어디까지 걸어볼까요?</h2><div class="v-party" role="group" aria-label="함께 걷는 사람">${faces}</div><div id="v-trip" class="v-trip" hidden><p><strong id="v-trip-name"></strong><span id="v-trip-left"></span></p><div class="v-trip-bar" aria-hidden="true"><span id="v-trip-done"></span></div><div class="v-trip-controls"><div class="v-rate" role="group" aria-label="보는 속도">${RATES.map((rate) => `<button type="button" data-rate="${rate}" aria-pressed="false">${rate}배속</button>`).join("")}</div><button type="button" data-action="trip-end">단지로 돌아오기</button></div></div><ul id="v-destinations" class="v-destinations" aria-label="걸어갈 곳"></ul><div id="v-land" class="v-land" hidden><h3>주변 공원과 물가</h3><ul id="v-land-list"></ul><p id="v-land-count"></p></div><p class="v-walks-note">지도에 그려진 길을 따라, 큰길은 지도에 있는 횡단보도로 건너며 잰 거리예요. 횡단보도가 지도에 빠져 있을 수 있어서, 그래 보이는 길에는 따로 적어 두었으니 현장에서 확인해 보세요. 시간은 <span id="v-speed"></span> 걷는다고 보고 오르막을 더한 추정이고, 신호 대기와 단지 출입구 위치는 들어 있지 않아요.</p></section>`;
 }
 
 const metres = (value: number): string =>
@@ -40,6 +41,33 @@ export function cautionWalk(item: Destination): string {
   ]
     .filter(Boolean)
     .join(" ");
+}
+
+// A park or the water nearest the complex: a button that shows it.
+function placeRow(place: NearPlace): HTMLLIElement {
+  const li = document.createElement("li"),
+    button = document.createElement("button"),
+    kind = document.createElement("span"),
+    text = document.createElement("span"),
+    name = document.createElement("strong"),
+    detail = document.createElement("span"),
+    look = document.createElement("span");
+  button.type = "button";
+  button.dataset.place = place.id;
+  // Past the edge of the drawn town there is nothing to show of it.
+  button.disabled = !place.shown;
+  kind.className = "v-kind";
+  kind.dataset.kind = place.kind;
+  kind.textContent = place.kind === "water" ? "물가" : "공원";
+  name.textContent = place.name ?? (place.kind === "water" ? "이름 없는 물가" : "이름 없는 공원");
+  detail.textContent =
+    place.metres < 5 ? "단지와 맞닿아 있어요" : `단지 경계에서 직선으로 ${metres(place.metres)}`;
+  text.append(name, detail);
+  look.className = "v-minutes";
+  look.textContent = place.shown ? "보기" : "";
+  button.append(kind, text, look);
+  li.append(button);
+  return li;
 }
 
 function row(item: Destination, speed: number): HTMLLIElement {
@@ -80,12 +108,14 @@ export function bindWalks(
   const list = element("#v-destinations", HTMLUListElement),
     trip = element("#v-trip", HTMLElement),
     left = element("#v-trip-left", HTMLElement),
-    done = element("#v-trip-done", HTMLElement);
+    done = element("#v-trip-done", HTMLElement),
+    land = element("#v-land", HTMLElement);
   const progress = (): void => {
     const session = getSession(),
       now = session?.trip ?? null;
     trip.hidden = !now;
     list.hidden = now !== null;
+    land.hidden ||= now !== null;
     for (const button of document.querySelectorAll<HTMLButtonElement>("[data-rate]"))
       button.setAttribute("aria-pressed", String(Number(button.dataset.rate) === session?.rate));
     if (!now || !session) return;
@@ -115,6 +145,17 @@ export function bindWalks(
         : "길을 살펴보고 있어요.";
       list.replaceChildren(empty);
     }
+    const near = session?.nearby(),
+      places = near ? [...near.parks, ...(near.water ? [near.water] : [])] : [],
+      counts = [
+        near?.playgrounds ? `놀이터 ${near.playgrounds}곳` : "",
+        near?.pitches ? `운동장·코트 ${near.pitches}곳` : "",
+      ].filter(Boolean);
+    land.hidden = places.length === 0 && counts.length === 0;
+    element("#v-land-list", HTMLUListElement).replaceChildren(...places.map(placeRow));
+    element("#v-land-count", HTMLElement).textContent =
+      (counts.length > 0 ? `단지 밖 300m 안에 ${counts.join(", ")}이 지도에 그려져 있어요. ` : "") +
+      "공원과 물가는 지도에 그려진 외곽선까지의 직선거리이고, 걷는 길이 아니에요. 지도에 없는 곳은 세지 못해요.";
     progress();
   };
   window.addEventListener("village:trip", progress, { signal });

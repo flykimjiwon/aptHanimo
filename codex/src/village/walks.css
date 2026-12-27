@@ -81,6 +81,55 @@
 .v-kind[data-kind="mart"] {
   background: #8a4460;
 }
+.v-kind[data-kind="water"] {
+  background: #2f7896;
+}
+.v-land {
+  margin-top: 24px;
+}
+.v-land h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  letter-spacing: -0.2px;
+}
+.v-land ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.v-land button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 16px 8px 8px;
+  border-radius: 16px;
+  text-align: left;
+}
+.v-land strong {
+  display: block;
+  overflow: hidden;
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v-land strong + span {
+  font-size: 14px;
+  color: var(--v-muted);
+  word-break: keep-all;
+}
+.v-land p {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--v-muted);
+  word-break: keep-all;
+}
 .v-destinations strong {
   display: block;
   overflow: hidden;
@@ -195,10 +244,15 @@
     flex: 0 0 96px;
     scroll-snap-align: start;
   }
-  .v-destinations {
+  .v-destinations,
+  .v-land ul {
     grid-template-columns: minmax(0, 1fr);
   }
   .v-trip-controls > button {
     flex: 1;
   }
+}
+.v-land button:disabled {
+  opacity: 1;
+  cursor: default;
 }

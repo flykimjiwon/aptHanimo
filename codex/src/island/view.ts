@@ -9,6 +9,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
+import type { Land } from "../land/data";
 import { disposeGroup } from "../scene/materials";
 import { buildingLabel } from "../spatial/names";
 import type { SpatialWorld } from "../spatial/types";
@@ -39,6 +40,8 @@ export type IslandViewOptions = {
   readonly year?: number | null;
   // Mapped shops and crossings; without them streets stay plain.
   readonly streets?: Streets | null;
+  // Mapped parks, water and pitches around the complex.
+  readonly land?: Land | null;
 };
 
 // Anything else that moves in the scene, such as passers-by.
@@ -74,6 +77,7 @@ export class IslandView {
   private readonly kit: VillageKit | null;
   private readonly year: number | null;
   private readonly streets: Streets | null;
+  private readonly cover: Land | null;
   private dressing: Group | null = null;
   beforeRender: (() => void) | null = null;
   crowd: IslandCrowd | null = null;
@@ -113,6 +117,7 @@ export class IslandView {
     this.kit = settings.kit ?? null;
     this.year = settings.year ?? null;
     this.streets = settings.streets ?? null;
+    this.cover = settings.land ?? null;
     this.legacyWalker = !settings.walker;
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     this.renderer.setClearColor(0, 0);
@@ -156,7 +161,10 @@ export class IslandView {
     this.scene.add(this.walker.group);
     for (const b of core) {
       const button = document.createElement("button"),
-        label = buildingLabel(b.name);
+        label = buildingLabel(
+          b.name,
+          core.map((other) => other.name),
+        );
       button.type = "button";
       button.className = "island-number";
       button.textContent = label.badge;
@@ -182,10 +190,15 @@ export class IslandView {
       { signal },
     );
   }
+  // Lights the scene with the sun of a given day and hour, or with the studio light again.
+  sunAt(direction: Vector3 | null): void {
+    this.atmosphere.aim(direction);
+    this.render();
+  }
   setPalette(palette: IslandPalette): void {
     const next = new Group();
     this.palette = palette;
-    this.town = islandTown(this.world, palette, this.site, this.reach, this.streets);
+    this.town = islandTown(this.world, palette, this.site, this.reach, this.streets, this.cover);
     this.dressing = null;
     const garden = islandGarden(this.world, palette, this.site, this.kit);
     this.cutaway.trees(garden);
@@ -205,16 +218,18 @@ export class IslandView {
     this.render();
   }
   private cutTown(town: Group): void {
-    const houses = town.getObjectByName("town-buildings"),
-      trees = town.getObjectByName("town-trees");
+    const houses = town.getObjectByName("town-buildings");
     if (houses instanceof Group) this.cutaway.buildings(houses);
-    if (trees instanceof Group) this.cutaway.trees(trees);
+    for (const name of ["town-trees", "land-trees"]) {
+      const trees = town.getObjectByName(name);
+      if (trees instanceof Group) this.cutaway.trees(trees);
+    }
   }
   // Draws more of the measured town, for a walk that leaves the island.
   setReach(reach: TownRect | null): void {
     if (!this.palette || !this.town || (!reach && !this.reach)) return;
     this.reach = reach;
-    const next = islandTown(this.world, this.palette, this.site, reach, this.streets);
+    const next = islandTown(this.world, this.palette, this.site, reach, this.streets, this.cover);
     this.cutTown(next);
     this.land.remove(this.town);
     disposeIsland(this.town);

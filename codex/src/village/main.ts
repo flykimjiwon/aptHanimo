@@ -2,6 +2,7 @@ import "./village.css";
 import { markExplored } from "../community/journal";
 import { loadKit, STREET_KIT_URL } from "../island/kit";
 import { PALETTES } from "../island/palettes";
+import { loadLand } from "../land/data";
 import { loadPeople, type PeopleLibrary } from "../people/models";
 import { PARTIES, PASSERS, partySchema } from "../people/parties";
 import { loadTransit } from "../people/transit";
@@ -14,6 +15,7 @@ import { poseSchema, preferenceSchema, preferenceUrl, readPreferences } from "./
 import { bindPad } from "./pad";
 import { VillageSession } from "./session";
 import { element, villageShell } from "./shell";
+import { bindSunlight } from "./sunlight";
 import { bindWalks } from "./walks";
 
 villageShell();
@@ -33,6 +35,7 @@ const dialog = element("#v-settings", HTMLDialogElement),
 const signal = events.signal;
 const refreshNeighborhood = bindNeighborhood(() => session, signal);
 bindPad(() => session, signal);
+const refreshSunlight = bindSunlight(() => session);
 const refreshWalks = bindWalks(
   () => session,
   () => preferences,
@@ -178,13 +181,14 @@ async function openComplex(): Promise<void> {
   loading.innerHTML = "<strong>동네를 펼치고 있어요.</strong><p>건물과 길을 준비하고 있어요.</p>";
   sync();
   try {
-    const [world, kit, transit, people, street, streetKit] = await Promise.all([
+    const [world, kit, transit, people, street, streetKit, land] = await Promise.all([
       loadSpatial(preferences.complex),
       loadKit(),
       loadTransit(preferences.complex),
       loadParty(),
       loadStreet(preferences.complex),
       loadKit(STREET_KIT_URL),
+      loadLand(preferences.complex),
     ]);
     if (current !== revision || signal.aborted) return;
     session = new VillageSession(
@@ -196,9 +200,11 @@ async function openComplex(): Promise<void> {
       approvedYear(world.id),
       street,
       streetKit,
+      land,
     );
     refreshNeighborhood();
     refreshWalks();
+    refreshSunlight();
     void populate(session);
     element("#v-title", HTMLElement).textContent = world.name;
     describeSources(world);
@@ -251,6 +257,18 @@ app.addEventListener(
       session?.setRate(Number(button.dataset.rate));
       return;
     }
+    if (button.dataset.sun !== undefined) {
+      const hour = button.dataset.sun === "" ? null : Number(button.dataset.sun);
+      session?.showSun(hour, button.textContent ?? "");
+      refreshSunlight();
+      if (hour !== null) element(".v-stage", HTMLElement).scrollIntoView({ block: "center" });
+      return;
+    }
+    if (button.dataset.sunBuilding) {
+      session?.selectBuilding(button.dataset.sunBuilding);
+      element(".v-stage", HTMLElement).scrollIntoView({ block: "center" });
+      return;
+    }
     for (const field of ["theme", "buddy", "species"] as const) {
       const value = button.dataset[field];
       if (value) {
@@ -275,6 +293,11 @@ app.addEventListener(
     }
     if (button.dataset.building) {
       session?.selectBuilding(button.dataset.building);
+      return;
+    }
+    if (button.dataset.place) {
+      session?.showPlace(button.dataset.place);
+      element(".v-stage", HTMLElement).scrollIntoView({ block: "nearest", behavior: "smooth" });
       return;
     }
     switch (button.dataset.action) {

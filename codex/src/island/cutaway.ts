@@ -5,7 +5,7 @@ import { type Group, Mesh, MeshStandardMaterial, Vector3, Vector4 } from "three"
 export type CutBody = readonly [x: number, z: number, radius: number, base: number];
 // What is left standing of a building in front of the person: low walls, as on a floor plan.
 const STUMP = 0.9;
-const GROUND: ReadonlySet<unknown> = new Set(["grass", "paving", "asphalt"]);
+const GROUND: ReadonlySet<unknown> = new Set(["grass", "paving", "asphalt", "sand", "water"]);
 
 function patch(
   material: MeshStandardMaterial,

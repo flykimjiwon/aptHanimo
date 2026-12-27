@@ -7,6 +7,8 @@ import { PALETTES } from "../island/palettes";
 import { buildingCenter, type IslandSite } from "../island/site";
 import { type TownRect, townRect } from "../island/town";
 import { IslandView } from "../island/view";
+import { type Land, NO_LAND } from "../land/data";
+import { type Nearby, nearbyLand, shoreReach } from "../land/nearby";
 import { type Destination, destinations, streetStarts } from "../people/destinations";
 import type { PeopleLibrary } from "../people/models";
 import { PARTIES, partyLabel, partyWheels } from "../people/parties";
@@ -20,6 +22,7 @@ import type { SpatialWorld, XY } from "../spatial/types";
 import { NO_STREET, type Street } from "../street/data";
 import { SignalLamps } from "../street/lamps";
 import { Streets, streetscape } from "../street/streetscape";
+import { type DaylightReport, daylight, sunDirection } from "../sun/daylight";
 import { buddyCompanion, peopleCompanion } from "./companion";
 import type { Pose, Preferences } from "./options";
 import { bindPicking } from "./picking";
@@ -29,7 +32,8 @@ import { siteFor } from "./sites";
 import { VillageWalker } from "./walker";
 
 // Metres of town drawn around a walk that leaves the island.
-const WALK_MARGIN = 90;
+const WALK_MARGIN = 90,
+  PLACE_MARGIN = 40;
 // People are shown at real size close up. From far away they are enlarged, at most this much.
 const FAR_SCALE = 4,
   FAR_PIXELS = 26;
@@ -72,13 +76,15 @@ export class VillageSession {
     year: number | null = null,
     street: Street = NO_STREET,
     private readonly streetKit: VillageKit | null = null,
+    private readonly land: Land = NO_LAND,
   ) {
     const site = siteFor(world);
     this.site = site;
     this.preferences = preferences;
     this.streets = new Streets(world, street);
     this.graph = new StreetGraph(world, this.streets.crossings, this.streets.roads);
-    this.rect = townRect(world, site);
+    this.shore = shoreReach(site.ring, land);
+    this.rect = townRect(world, site, null, this.shore);
     this.actor = new VillageWalker(world, site, preferences);
     this.actor.ground = (point) => this.surface?.heightAt(point) ?? null;
     this.actor.mayCross = this.streets.lights.mayCross;
@@ -90,6 +96,7 @@ export class VillageSession {
         kit,
         year,
         streets: this.streets,
+        land: this.land,
       });
     } catch (error) {
       this.actor.dispose();
@@ -106,8 +113,11 @@ export class VillageSession {
     };
     const buildings = element("#v-building", HTMLSelectElement);
     buildings.replaceChildren(new Option("동 번호로 찾기", ""));
-    for (const building of world.buildings.filter((b) => b.kind === "core"))
-      buildings.add(new Option(buildingLabel(building.name).full, building.id));
+    const core = world.buildings.filter((b) => b.kind === "core");
+    this.names = core.map((building) => building.name);
+    this.buildingNames = new Map(core.map((building) => [building.id, building.name]));
+    for (const building of core)
+      buildings.add(new Option(buildingLabel(building.name, this.names).full, building.id));
     this.view.renderer.domElement.tabIndex = 0;
     bindPicking(
       this.view,
@@ -304,8 +314,18 @@ export class VillageSession {
     this.goal.hidden = true;
     this.reach(null);
   }
+  private readonly shore: TownRect | null;
+  // Names of the complex's own buildings, as the map gives them.
+  private readonly names: readonly string[];
+  readonly buildingNames: ReadonlyMap<string, string>;
+  private sunlight: DaylightReport | null = null;
+  // The hour of the shortest day whose shadows are shown, or null under the studio light.
+  sunHour: number | null = null;
+  private near: Nearby | null = null;
+  // True while the town is drawn out to a park or a river.
+  private placed = false;
   private reach(reach: TownRect | null): void {
-    this.rect = townRect(this.world, this.site, reach);
+    this.rect = townRect(this.world, this.site, reach, this.shore);
     this.view.setReach(reach);
     this.redraw();
   }
@@ -343,7 +363,43 @@ export class VillageSession {
     if (!this.destination)
       this.status.textContent = "가까이 따라가요. 바닥을 누르면 그곳으로 걸어가요.";
   }
+  // Parks and water around the complex, as the map draws them.
+  nearby(): Nearby {
+    this.near ??= nearbyLand(this.site.ring, this.land, this.world.bounds);
+    return this.near;
+  }
+  // Draws the town as far as a park or a river and looks at the part nearest the complex.
+  showPlace(id: string): void {
+    const near = this.nearby(),
+      place = [...near.parks, ...(near.water ? [near.water] : [])].find((item) => item.id === id);
+    if (!place?.shown) return;
+    this.pause();
+    this.endTrip();
+    this.view.following = false;
+    this.placed = true;
+    this.reach({
+      minX: place.box.minX - PLACE_MARGIN,
+      maxX: place.box.maxX + PLACE_MARGIN,
+      minZ: place.box.minZ - PLACE_MARGIN,
+      maxZ: place.box.maxZ + PLACE_MARGIN,
+    });
+    // Half way between the complex and the place, wide enough for both.
+    const [cx, cz] = this.site.center,
+      middle: XY = [(cx + place.at[0]) / 2, (cz + place.at[1]) / 2],
+      y = this.surface?.heightAt(middle) ?? this.actor.navigation.heightAt(middle),
+      span = Math.hypot(place.at[0] - cx, place.at[1] - cz) + 280;
+    this.view.rig.focus(
+      new Vector3(middle[0], y, middle[1]),
+      this.view.rig.zoomFor(Math.min(680, Math.max(260, span))),
+    );
+    this.status.textContent = `${place.name ?? (place.kind === "water" ? "물가" : "공원")} 쪽을 보고 있어요. 외곽선은 지도 자료이고 나무와 색은 연출이에요.`;
+    this.refresh();
+  }
   overview(top = false): void {
+    if (this.placed) {
+      this.placed = false;
+      this.reach(null);
+    }
     this.view.following = false;
     if (top) this.view.rig.top();
     else this.view.rig.overview();
@@ -365,9 +421,33 @@ export class VillageSession {
     element("#v-approach", HTMLButtonElement).hidden = false;
     for (const [key, button] of this.view.labels)
       button.setAttribute("aria-pressed", String(key === id));
-    const name = buildingLabel(this.world.buildings.find((b) => b.id === id)?.name ?? "").full;
+    const name = buildingLabel(
+      this.world.buildings.find((b) => b.id === id)?.name ?? "",
+      this.names,
+    ).full;
     markExplored(complexSchema.parse(this.world.id), "building");
-    this.status.textContent = `${name} 위치를 보고 있어요. 주변 빈 공간으로 걸어갈 수도 있어요.`;
+    const sun = this.daylight().buildings.find((item) => item.id === id);
+    this.status.textContent = sun
+      ? `${name} 위치를 보고 있어요. 동짓날 한낮 ${sun.side}쪽 면 햇빛은 저층 ${sun.low}시간, 고층 ${sun.high}시간쯤으로 어림돼요.`
+      : `${name} 위치를 보고 있어요. 주변 빈 공간으로 걸어갈 수도 있어요.`;
+  }
+  // Hours of winter sun on each building: worked out once, when first asked for.
+  daylight(): DaylightReport {
+    this.sunlight ??= daylight(this.world);
+    return this.sunlight;
+  }
+  // Lights the model as on the shortest day at an hour of solar time, or as usual again.
+  showSun(hour: number | null, clock = ""): void {
+    this.sunHour = hour;
+    if (hour === null) {
+      this.view.sunAt(null);
+      this.status.textContent =
+        "평소 조명으로 돌아왔어요. 이 조명은 보기 좋게 맞춘 것이고 특정한 날의 해가 아니에요.";
+      return;
+    }
+    const [x, y, z] = sunDirection(this.world.origin.latitude, hour);
+    this.view.sunAt(new Vector3(x, y, z));
+    this.status.textContent = `동짓날 ${clock}쯤의 그림자예요. 건물 높이로 그린 어림이고, 지도에 높이가 없는 건물은 가정한 높이예요.`;
   }
   approach(): void {
     this.endTrip();

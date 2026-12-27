@@ -45,3 +45,15 @@ export function streetCrown(detail = 1): BufferGeometry {
   });
   return mergeGeometries(parts) ?? new IcosahedronGeometry(1, 2);
 }
+
+// A crown as one mass, for a tree among thousands seen from far off: twenty faces.
+export function plainCrown(): BufferGeometry {
+  const crown = mergeVertices(
+      new IcosahedronGeometry(0.98, 0).deleteAttribute("uv").deleteAttribute("normal"),
+    ),
+    p = crown.getAttribute("position");
+  // A little flat underneath, like the fuller crown it stands in for.
+  for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) * (p.getY(i) < 0 ? 0.72 : 1) + 0.06);
+  crown.computeVertexNormals();
+  return crown;
+}

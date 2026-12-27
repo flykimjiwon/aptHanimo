@@ -21,6 +21,16 @@ export const answerSchema = z.object({
       lon: z.number().optional(),
       center: pointSchema.optional(),
       geometry: z.array(pointSchema).optional(),
+      // Of a relation: its ways, each with its part of the outline.
+      members: z
+        .array(
+          z.object({
+            type: z.string(),
+            role: z.string().default(""),
+            geometry: z.array(pointSchema.nullable()).optional(),
+          }),
+        )
+        .optional(),
       tags: z.record(z.string(), z.string()).default({}),
     }),
   ),
@@ -49,7 +59,7 @@ export function toMetres(world: SpatialWorld, lat: number, lon: number): [number
     Number((-(lat - world.origin.latitude) * METRES_PER_LATITUDE_DEGREE).toFixed(2)),
   ];
 }
-async function ask(label: string, query: string): Promise<string> {
+async function ask(label: string, query: string, patience: number): Promise<string> {
   const failures: string[] = [];
   for (let round = 0; round < 12; round++) {
     for (const endpoint of OVERPASS) {
@@ -59,7 +69,7 @@ async function ask(label: string, query: string): Promise<string> {
           body: new URLSearchParams({ data: query }),
           // A generic name: requests to outside services carry nothing about this project.
           headers: { "User-Agent": "osm-open-data-import/1.0" },
-          signal: AbortSignal.timeout(30_000),
+          signal: AbortSignal.timeout(patience),
         });
         // Strict decoding of the whole body; some answers arrived with a letter cut in half.
         const text = new TextDecoder("utf-8", { fatal: true }).decode(await response.arrayBuffer()),
@@ -85,6 +95,8 @@ export async function collect(
   name: string,
   query: (world: SpatialWorld) => string,
   reuse: boolean,
+  // How long one server may take over one answer, in milliseconds.
+  patience = 30_000,
 ): Promise<string[]> {
   await mkdir(RAW, { recursive: true });
   const parts: string[] = [];
@@ -94,7 +106,7 @@ export async function collect(
     const known = reuse && (await file.exists()) ? await file.text() : "";
     if (known && !known.includes("\uFFFD")) parts.push(known);
     else {
-      const text = await ask(world.name, query(world));
+      const text = await ask(world.name, query(world), patience);
       await writeFile(cache, text);
       parts.push(text);
       await pause(700);

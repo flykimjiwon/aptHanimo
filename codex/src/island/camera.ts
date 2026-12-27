@@ -14,6 +14,13 @@ const SCREEN_UP = new Vector3(0, 1, 0)
   .addScaledVector(FROM.clone().normalize(), -FROM.clone().normalize().y)
   .normalize();
 
+const SCREEN_RIGHT = new Vector3().crossVectors(new Vector3(0, 1, 0), FROM).normalize();
+// How much of the height or of the width of the first view a complex takes at least. A large,
+// low complex is brought closer until it does: seen from where a small one with towers is
+// seen from, it would be a patch in the middle of the screen.
+const FILL = { high: 0.58, wide: 0.66 } as const,
+  CLOSEST = 4;
+
 export class IslandCamera {
   private fitting = true;
   private aspect = 1;
@@ -63,12 +70,33 @@ export class IslandCamera {
       half = this.camera.top,
       seen = half / usual,
       ground = new Vector3(this.site.center[0], 0, this.site.center[1]);
-    let top = 0;
-    for (const roof of this.tops)
-      top = Math.max(top, (roof.clone().sub(ground).dot(SCREEN_UP) + ROOM) * 1.1);
+    // What the complex takes up on the screen, from its lowest ground to its highest badge.
+    let top = 0,
+      high = 0,
+      low = 0,
+      side = 0;
+    const take = (point: Vector3, room: number): number => {
+      const from = point.sub(ground),
+        up = from.dot(SCREEN_UP);
+      high = Math.max(high, up + room);
+      low = Math.min(low, up);
+      side = Math.max(side, Math.abs(from.dot(SCREEN_RIGHT)));
+      return up + room;
+    };
+    for (const roof of this.tops) top = Math.max(top, take(roof.clone(), ROOM) * 1.1);
+    for (const [x, z] of this.site.ring) take(new Vector3(x, 0, z), 0);
     const raised = Math.max(0, top - seen * 0.92) / 2,
-      lift = raised / SCREEN_UP.y;
-    this.camera.zoom = raised > 0 ? Math.max(this.controls.minZoom, half / (seen + raised)) : usual;
+      fitted = raised > 0 ? Math.max(this.controls.minZoom, half / (seen + raised)) : usual,
+      closer = Math.min(
+        CLOSEST,
+        (2 * half * FILL.high) / Math.max(1, high - low),
+        (2 * half * this.aspect * FILL.wide) / Math.max(1, 2 * side),
+      ),
+      // Brought closer, the complex is centred between its lowest ground and highest roof.
+      lift = (closer > fitted ? Math.max(0, (high + low) / 2) : raised) / SCREEN_UP.y,
+      // A complex wider than an upright screen is moved out until its ends are on it.
+      widest = Math.max(this.controls.minZoom, (half * this.aspect * 0.94) / Math.max(1, side));
+    this.camera.zoom = Math.min(widest, Math.max(fitted, closer));
     this.camera.position.y += lift - this.lift;
     this.controls.target.y += lift - this.lift;
     this.lift = lift;

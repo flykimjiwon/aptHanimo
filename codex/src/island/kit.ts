@@ -99,6 +99,8 @@ type Scatter = {
   // A lighter shape, used below `below` pixels per metre.
   readonly far?: BufferGeometry | undefined;
   readonly below?: number | undefined;
+  // Drawn as one batch of the lighter shape below this many pixels per metre, in place of FAR.
+  readonly whole?: number | undefined;
   // Left out altogether below this many pixels per metre.
   readonly gone?: number | undefined;
   readonly colors?: readonly Color[] | undefined;
@@ -131,10 +133,11 @@ export function scatter(group: Group, item: Scatter): void {
       return mesh;
     },
     split = blocks(matrices);
+  const whole = item.whole ?? FAR;
   for (const block of split) {
     const mesh = add(geometry, block);
     if (far) addFar(mesh, far, item.below);
-    hideBelow(mesh, item.gone ?? (split.length > 1 ? FAR : 0));
+    hideBelow(mesh, item.gone ?? (split.length > 1 ? whole : 0));
   }
   if (split.length > 1 && item.gone === undefined)
     showBelow(
@@ -142,7 +145,7 @@ export function scatter(group: Group, item: Scatter): void {
         far ?? geometry,
         matrices.map((_, i) => i),
       ),
-      FAR,
+      whole,
     );
 }
 // A car is about 60 pixels long when its wheels and lights stop being worth drawing.

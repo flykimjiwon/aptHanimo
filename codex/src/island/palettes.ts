@@ -12,6 +12,7 @@ export type IslandPalette = {
   readonly path: string;
   readonly tree: string;
   readonly leaf: string;
+  readonly water: string;
   readonly night: boolean;
 };
 export const PALETTES = {
@@ -29,6 +30,7 @@ export const PALETTES = {
     path: "#e5d5b6",
     tree: "#6f9c68",
     leaf: "#92b575",
+    water: "#8dbdd2",
     night: false,
   },
   clay: {
@@ -45,6 +47,7 @@ export const PALETTES = {
     path: "#e4c7a8",
     tree: "#8ea47a",
     leaf: "#b1bd8b",
+    water: "#9cc4c8",
     night: false,
   },
   dusk: {
@@ -61,6 +64,7 @@ export const PALETTES = {
     path: "#aab3a0",
     tree: "#456a61",
     leaf: "#638a74",
+    water: "#3b5a6e",
     night: true,
   },
 } as const satisfies Readonly<Record<string, IslandPalette>>;

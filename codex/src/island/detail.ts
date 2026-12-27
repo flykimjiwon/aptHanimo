@@ -2,7 +2,7 @@ import type { MeshStandardMaterial } from "three";
 
 // Close-up surface detail computed in the shader from world position: no image files, no
 // repeats, and it fades out before it gets smaller than a pixel. It is staging, like the trees.
-export type DetailKind = "grass" | "paving" | "asphalt" | "leaves";
+export type DetailKind = "grass" | "paving" | "asphalt" | "leaves" | "sand" | "water";
 
 const NOISE = `
 varying vec3 vDetail;
@@ -40,6 +40,12 @@ const COLOR: Readonly<Record<DetailKind, string>> = {
   diffuseColor.rgb *= mix(1.0, (0.92 + 0.16 * dHash(floor(dCell))) * (1.0 - 0.24 * dJoint), dSeen(0.07));`,
   asphalt: `
   diffuseColor.rgb *= 1.0 + (dNoise(vDetail.xz * 0.45) - 0.5) * 0.16 + (dHash(floor(vDetail.xz * 34.0)) - 0.5) * 0.26 * dSeen(0.03);`,
+  sand: `
+  diffuseColor.rgb *= 1.0 + (dNoise(vDetail.xz * 0.3) - 0.5) * 0.1 + (dHash(floor(vDetail.xz * 22.0)) - 0.5) * 0.14 * dSeen(0.05);`,
+  // Still water: long swells of tone, and short ripples that fade with distance.
+  water: `
+  float dSwell = dNoise(vDetail.xz * 0.045 + 3.0), dRipple = dNoise(vDetail.xz * vec2(0.8, 2.4) + 11.0) - 0.5;
+  diffuseColor.rgb *= 1.0 + (dSwell - 0.5) * 0.18 + dRipple * 0.12 * dSeen(0.7);`,
   leaves: `
   float dClump = dNoise3(vDetail * 3.1), dLeaf = dNoise3(vDetail * vec3(15.0, 19.0, 15.0));
   diffuseColor.rgb *= 1.0 + (dClump - 0.5) * 0.3 * dSeen(0.4) + (dLeaf - 0.5) * 0.42 * dSeen(0.09);`,

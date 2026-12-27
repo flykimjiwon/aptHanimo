@@ -9,6 +9,10 @@ import {
   MeshStandardMaterial,
   Object3D,
 } from "three";
+import { landCover } from "../land/cover";
+import type { Land } from "../land/data";
+import { type GroundGrid, groundGrid, latticeHeight } from "../land/drape";
+import { shoreReach } from "../land/nearby";
 import { pointSegmentDistance } from "../scene/segment-clearance";
 import type { SpatialWorld, XY } from "../spatial/types";
 import { RoadMap } from "../street/roads";
@@ -34,22 +38,30 @@ export function townRect(
   world: SpatialWorld,
   site: IslandSite,
   reach: TownRect | null = null,
+  // The bank of a river or lake close by: the town is always drawn as far as that.
+  shore: TownRect | null = null,
 ): TownRect {
-  const near = {
-    minX: Math.max(world.bounds.minX, site.bounds.minX - TOWN_MARGIN),
-    maxX: Math.min(world.bounds.maxX, site.bounds.maxX + TOWN_MARGIN),
-    minZ: Math.max(world.bounds.minZ, site.bounds.minZ - TOWN_MARGIN),
-    maxZ: Math.min(world.bounds.maxZ, site.bounds.maxZ + TOWN_MARGIN),
-  };
   // A walk to the station unfolds more of the measured town, never past the map data.
-  return reach
-    ? {
-        minX: Math.max(world.bounds.minX, Math.min(near.minX, reach.minX)),
-        maxX: Math.min(world.bounds.maxX, Math.max(near.maxX, reach.maxX)),
-        minZ: Math.max(world.bounds.minZ, Math.min(near.minZ, reach.minZ)),
-        maxZ: Math.min(world.bounds.maxZ, Math.max(near.maxZ, reach.maxZ)),
-      }
-    : near;
+  let out: TownRect = {
+    minX: site.bounds.minX - TOWN_MARGIN,
+    maxX: site.bounds.maxX + TOWN_MARGIN,
+    minZ: site.bounds.minZ - TOWN_MARGIN,
+    maxZ: site.bounds.maxZ + TOWN_MARGIN,
+  };
+  for (const more of [reach, shore])
+    if (more)
+      out = {
+        minX: Math.min(out.minX, more.minX),
+        maxX: Math.max(out.maxX, more.maxX),
+        minZ: Math.min(out.minZ, more.minZ),
+        maxZ: Math.max(out.maxZ, more.maxZ),
+      };
+  return {
+    minX: Math.max(world.bounds.minX, out.minX),
+    maxX: Math.min(world.bounds.maxX, out.maxX),
+    minZ: Math.max(world.bounds.minZ, out.minZ),
+    maxZ: Math.min(world.bounds.maxZ, out.maxZ),
+  };
 }
 const within = (p: XY, r: TownRect, pad = 0): boolean =>
   p[0] >= r.minX + pad && p[0] <= r.maxX - pad && p[1] >= r.minZ + pad && p[1] <= r.maxZ - pad;
@@ -70,17 +82,16 @@ function mesh(positions: number[], material: MeshStandardMaterial): Mesh {
   return out;
 }
 
-function ground(world: SpatialWorld, palette: IslandPalette, rect: TownRect): Mesh {
-  // Fine enough to follow the elevation grid, so slopes never rise through the roads.
+// Fine enough to follow the elevation grid, so slopes never rise through the roads.
+const GROUND_STEP = 8;
+function ground(palette: IslandPalette, grid: GroundGrid): Mesh {
   const positions: number[] = [],
-    step = 8;
-  const nx = Math.ceil((rect.maxX - rect.minX) / step),
-    nz = Math.ceil((rect.maxZ - rect.minZ) / step);
-  const at = (i: number, j: number): [number, number, number] => {
-    const x = rect.minX + ((rect.maxX - rect.minX) * i) / nx,
-      z = rect.minZ + ((rect.maxZ - rect.minZ) * j) / nz;
-    return [x, islandHeight(world, [x, z]) - DROP, z];
-  };
+    { nx, nz } = grid;
+  const at = (i: number, j: number): [number, number, number] => [
+    grid.minX + grid.stepX * i,
+    latticeHeight(grid, i, j),
+    grid.minZ + grid.stepZ * j,
+  ];
   for (let i = 0; i < nx; i++)
     for (let j = 0; j < nz; j++) {
       const a = at(i, j),
@@ -301,9 +312,12 @@ function streetTrees(
   site: IslandSite,
   segments: readonly Segment[],
   streets: Streets | null,
+  land: Land | null,
 ): Group {
   const group = new Group();
   group.name = "town-trees";
+  // No tree stands on a bridge.
+  const water = (land?.areas ?? []).filter((area) => area.kind === "water");
   const spots: XY[] = [],
     blocked = world.buildings.map((b) => ({
       ring: b.ring,
@@ -325,6 +339,7 @@ function streetTrees(
     for (const side of [1, -1]) {
       const p: XY = [s.a[0] + (-dz / l) * off * side, s.a[1] + (dx / l) * off * side];
       if (insideRing(p, site.ring)) continue;
+      if (water.some((area) => insideRing(p, area.ring))) continue;
       if (
         fronts.some(
           (edge) =>
@@ -414,14 +429,29 @@ export function islandTown(
   site: IslandSite,
   reach: TownRect | null = null,
   streets: Streets | null = null,
+  // Mapped parks, water and pitches; without them the ground stays plain.
+  land: Land | null = null,
 ): Group {
   const group = new Group();
   group.name = "town";
-  const rect = townRect(world, site, reach),
+  const rect = townRect(world, site, reach, land ? shoreReach(site.ring, land) : null),
+    grid = groundGrid(rect, GROUND_STEP, (p) => islandHeight(world, p) - DROP),
     segments = roadSegments(world, site, rect),
     houses = neighbours(world, palette, rect, streets),
-    trees = streetTrees(world, palette, site, segments, streets);
-  group.add(ground(world, palette, rect), roads(world, palette, segments, !streets), houses, trees);
+    trees = streetTrees(world, palette, site, segments, streets, land);
+  group.add(ground(palette, grid), roads(world, palette, segments, !streets), houses, trees);
+  if (land) {
+    const cover = landCover({
+      world,
+      palette,
+      site: site.ring,
+      grid,
+      roads: streets?.roads ?? new RoadMap(world),
+      land,
+    });
+    group.add(cover);
+    group.userData.land = cover.userData;
+  }
   group.userData.neighbours = houses.userData.count;
   group.userData.roadSegments = segments.length;
   group.userData.streetTrees = trees.userData.count;
