@@ -32,6 +32,8 @@ export type IslandViewOptions = {
   readonly site?: IslandSite;
   readonly walker?: IslandActor;
   readonly kit?: VillageKit | null;
+  // Year the complex was approved for use; decides which era its facades follow.
+  readonly year?: number | null;
 };
 
 // Anything else that moves in the scene, such as passers-by.
@@ -58,6 +60,7 @@ export class IslandView {
   readonly labelHost: HTMLElement;
   readonly site: IslandSite;
   private readonly kit: VillageKit | null;
+  private readonly year: number | null;
   beforeRender: (() => void) | null = null;
   crowd: IslandCrowd | null = null;
   following = false;
@@ -92,11 +95,12 @@ export class IslandView {
     this.labelHost = settings.labelHost;
     this.site = settings.site ?? XI_SITE;
     this.kit = settings.kit ?? null;
+    this.year = settings.year ?? null;
     this.legacyWalker = !settings.walker;
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     this.renderer.setClearColor(0, 0);
     this.renderer.toneMapping = ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = 1.18;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFSoftShadowMap;
     this.renderer.domElement.setAttribute(
@@ -159,7 +163,7 @@ export class IslandView {
     this.cutTown(this.town);
     next.add(islandLand(this.world, palette, this.site), garden, this.town);
     for (const b of this.world.buildings.filter((b) => b.kind === "core")) {
-      const building = islandBuilding(b, this.world, palette, this.kit);
+      const building = islandBuilding(b, this.world, palette, this.kit, this.year);
       this.cutaway.buildings(building, cutBody(b.ring, buildingBase(this.world, b)));
       next.add(building);
     }

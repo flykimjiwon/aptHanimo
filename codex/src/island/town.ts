@@ -1,6 +1,5 @@
 import {
   BufferGeometry,
-  CanvasTexture,
   Color,
   CylinderGeometry,
   Float32BufferAttribute,
@@ -10,12 +9,12 @@ import {
   Mesh,
   MeshStandardMaterial,
   Object3D,
-  RepeatWrapping,
-  SRGBColorSpace,
 } from "three";
 import type { SpatialWorld, XY } from "../spatial/types";
 import { cutBody } from "./cutaway";
 import { addDetail, type DetailKind } from "./detail";
+import { FacadeBuilder, seedOf } from "./facade";
+import { neighbourStyle } from "./facade-style";
 import { streetCrown } from "./foliage";
 import { blocks } from "./kit";
 import type { IslandPalette } from "./palettes";
@@ -25,9 +24,7 @@ import { HEIGHT_SCALE, type IslandSite, insideRing, islandHeight, ringClearance 
 // Window grids, lane marks, street trees are staging. Each layer is its own function so
 // later passes (shop fronts, crossings, people) can be added without touching the others.
 export const TOWN_MARGIN = 150;
-const FLOOR = 3.1,
-  BAY = 3.6,
-  DROP = 0.5;
+const DROP = 0.5;
 
 export type TownRect = { minX: number; maxX: number; minZ: number; maxZ: number };
 
@@ -62,43 +59,13 @@ function detailed(material: MeshStandardMaterial, kind: DetailKind): MeshStandar
   addDetail(material, kind);
   return material;
 }
-function mesh(
-  positions: number[],
-  material: MeshStandardMaterial,
-  uvs?: number[],
-  bodies?: number[],
-): Mesh {
+function mesh(positions: number[], material: MeshStandardMaterial): Mesh {
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
-  if (uvs) geometry.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
-  if (bodies) geometry.setAttribute("cutBody", new Float32BufferAttribute(bodies, 4));
   geometry.computeVertexNormals();
   const out = new Mesh(geometry, material);
   out.receiveShadow = true;
   return out;
-}
-
-// One bay × one floor of a neighbour facade, tiled in metres along walls.
-function facadeTexture(wall: Color, glass: Color, night: boolean): CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 64;
-  canvas.height = 64;
-  const c = canvas.getContext("2d");
-  if (!c) throw new TypeError("Facade canvas unavailable");
-  c.fillStyle = `#${wall.getHexString()}`;
-  c.fillRect(0, 0, 64, 64);
-  c.fillStyle = `#${wall.clone().multiplyScalar(0.86).getHexString()}`;
-  c.fillRect(0, 58, 64, 6);
-  c.fillStyle = `#${(night ? new Color("#ffe2a0") : glass).getHexString()}`;
-  c.fillRect(9, 14, 46, 30);
-  c.fillStyle = `#${wall.clone().multiplyScalar(1.06).getHexString()}`;
-  c.fillRect(31, 14, 2, 30);
-  c.fillRect(7, 44, 50, 3);
-  const texture = new CanvasTexture(canvas);
-  texture.wrapS = texture.wrapT = RepeatWrapping;
-  texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
 }
 
 function ground(world: SpatialWorld, palette: IslandPalette, rect: TownRect): Mesh {
@@ -148,7 +115,10 @@ function ground(world: SpatialWorld, palette: IslandPalette, rect: TownRect): Me
   const out = mesh(
     positions,
     detailed(
-      new MeshStandardMaterial({ color: mix(palette.grass, palette.edge, 0.62), roughness: 1 }),
+      new MeshStandardMaterial({
+        color: mix(palette.grass, palette.edge, 0.5).multiplyScalar(0.86),
+        roughness: 1,
+      }),
       "grass",
     ),
   );
@@ -248,21 +218,7 @@ function roads(world: SpatialWorld, palette: IslandPalette, segments: readonly S
 }
 
 function neighbours(world: SpatialWorld, palette: IslandPalette, rect: TownRect): Group {
-  const group = new Group();
-  group.name = "town-buildings";
-  const tints = [
-    mix(palette.wall, palette.edge, 0.35),
-    mix(palette.wall, palette.accent, 0.22),
-    mix(palette.wall, palette.rock, 0.28),
-    mix(palette.wall, "#ffffff", 0.3),
-  ];
-  const walls: number[][] = tints.map(() => []),
-    uvs: number[][] = tints.map(() => []),
-    bodies: number[][] = tints.map(() => []),
-    roofBodies: number[] = [],
-    capBodies: number[] = [],
-    roofs: number[] = [],
-    caps: number[] = [];
+  const builder = new FacadeBuilder();
   let count = 0;
   for (const b of world.buildings) {
     if (b.kind === "core" || b.ring.length < 3) continue;
@@ -270,195 +226,22 @@ function neighbours(world: SpatialWorld, palette: IslandPalette, rect: TownRect)
       cz = b.ring.reduce((s, p) => s + p[1], 0) / b.ring.length;
     if (!within([cx, cz], rect, 6) || !b.ring.every((p) => within(p, rect, 1))) continue;
     count++;
-    const body = cutBody(b.ring, Math.max(...b.ring.map((p) => islandHeight(world, p))) - DROP);
-    // Every vertex knows its building, so one mesh can still be cut building by building.
-    const tag = (list: number[], positions: readonly number[]): void => {
-      while (list.length / 4 < positions.length / 3) list.push(...body);
-    };
-    const base = Math.min(...b.ring.map((p) => islandHeight(world, p))) - DROP,
-      top = Math.max(...b.ring.map((p) => islandHeight(world, p))) - DROP + b.height * HEIGHT_SCALE,
-      tint = Math.abs(Math.round(cx * 3 + cz * 7)) % tints.length,
-      w = walls[tint] ?? [],
-      uv = uvs[tint] ?? [];
-    let area = 0;
-    b.ring.forEach((p, i) => {
-      const q = b.ring[(i + 1) % b.ring.length] ?? p;
-      area += p[0] * q[1] - q[0] * p[1];
+    const ground = b.ring.map((p) => islandHeight(world, p) - DROP),
+      base = Math.max(...ground),
+      seed = seedOf(cx, cz);
+    builder.add({
+      ring: b.ring,
+      foot: Math.min(...ground) - 0.4,
+      base,
+      top: base + b.height * HEIGHT_SCALE,
+      style: neighbourStyle(b, palette, seed),
+      seed,
+      name: "",
+      // Every vertex knows its building, so one mesh can still be cut building by building.
+      body: cutBody(b.ring, base),
     });
-    const ring = area > 0 ? [...b.ring].reverse() : b.ring;
-    ring.forEach((p, i) => {
-      const q = ring[(i + 1) % ring.length] ?? p,
-        length = Math.hypot(q[0] - p[0], q[1] - p[1]);
-      if (length < 0.2) return;
-      const u = Math.max(1, Math.round(length / BAY)),
-        v = Math.max(1, Math.round((top - base) / FLOOR));
-      w.push(
-        p[0],
-        base,
-        p[1],
-        q[0],
-        base,
-        q[1],
-        q[0],
-        top,
-        q[1],
-        p[0],
-        base,
-        p[1],
-        q[0],
-        top,
-        q[1],
-        p[0],
-        top,
-        p[1],
-      );
-      uv.push(0, 0, u, 0, u, v, 0, 0, u, v, 0, v);
-    });
-    tag(bodies[tint] ?? [], w);
-    // Fan roofs are exact for convex footprints and close enough for the small neighbours.
-    const first = ring[0];
-    if (!first) continue;
-    for (let i = 1; i < ring.length - 1; i++) {
-      const p = ring[i],
-        q = ring[i + 1];
-      if (!p || !q) continue;
-      roofs.push(first[0], top, first[1], p[0], top, p[1], q[0], top, q[1]);
-    }
-    tag(roofBodies, roofs);
-    // A parapet-height rooftop box gives every neighbour a skyline silhouette.
-    if (b.height > 9) {
-      const s = 1.6,
-        y = top + 1.6;
-      caps.push(
-        cx - s,
-        top,
-        cz - s,
-        cx + s,
-        top,
-        cz - s,
-        cx + s,
-        y,
-        cz - s,
-        cx - s,
-        top,
-        cz - s,
-        cx + s,
-        y,
-        cz - s,
-        cx - s,
-        y,
-        cz - s,
-        cx + s,
-        top,
-        cz + s,
-        cx - s,
-        top,
-        cz + s,
-        cx - s,
-        y,
-        cz + s,
-        cx + s,
-        top,
-        cz + s,
-        cx - s,
-        y,
-        cz + s,
-        cx + s,
-        y,
-        cz + s,
-        cx - s,
-        top,
-        cz + s,
-        cx - s,
-        top,
-        cz - s,
-        cx - s,
-        y,
-        cz - s,
-        cx - s,
-        top,
-        cz + s,
-        cx - s,
-        y,
-        cz - s,
-        cx - s,
-        y,
-        cz + s,
-        cx + s,
-        top,
-        cz - s,
-        cx + s,
-        top,
-        cz + s,
-        cx + s,
-        y,
-        cz + s,
-        cx + s,
-        top,
-        cz - s,
-        cx + s,
-        y,
-        cz + s,
-        cx + s,
-        y,
-        cz - s,
-        cx - s,
-        y,
-        cz - s,
-        cx + s,
-        y,
-        cz - s,
-        cx + s,
-        y,
-        cz + s,
-        cx - s,
-        y,
-        cz - s,
-        cx + s,
-        y,
-        cz + s,
-        cx - s,
-        y,
-        cz + s,
-      );
-      tag(capBodies, caps);
-    }
   }
-  const glass = mix(palette.glass, "#ffffff", 0.12);
-  tints.forEach((tint, i) => {
-    const material = new MeshStandardMaterial({
-      map: facadeTexture(tint, glass, palette.night),
-      roughness: 0.9,
-      side: 2,
-    });
-    const m = mesh(walls[i] ?? [], material, uvs[i] ?? [], bodies[i] ?? []);
-    m.castShadow = true;
-    group.add(m);
-  });
-  const roof = mesh(
-    roofs,
-    new MeshStandardMaterial({
-      color: mix(palette.roof, palette.wall, 0.45),
-      roughness: 0.9,
-      side: 2,
-    }),
-    undefined,
-    roofBodies,
-  );
-  roof.castShadow = true;
-  group.add(
-    roof,
-    mesh(
-      caps,
-      new MeshStandardMaterial({
-        color: mix(palette.wall, palette.rock, 0.4),
-        roughness: 1,
-        side: 2,
-      }),
-      undefined,
-      capBodies,
-    ),
-  );
+  const group = builder.finish(palette, "town-buildings");
   group.userData.count = count;
   return group;
 }

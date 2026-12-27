@@ -62,6 +62,7 @@ export class VillageSession {
     kit: VillageKit | null = null,
     private readonly people: PeopleLibrary | null = null,
     private readonly transit: WorldTransit = NO_TRANSIT,
+    year: number | null = null,
   ) {
     const site = siteFor(world);
     this.site = site;
@@ -76,6 +77,7 @@ export class VillageSession {
         site,
         walker: this.actor,
         kit,
+        year,
       });
     } catch (error) {
       this.actor.dispose();

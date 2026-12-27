@@ -6,11 +6,12 @@ import {
   Mesh,
   MeshBasicMaterial,
   PlaneGeometry,
-  Vector3,
+  type Vector3,
 } from "three";
 import { disposeGroup } from "../scene/materials";
 import type { IslandPalette } from "./palettes";
 import { type IslandSite, XI_SITE } from "./site";
+import { SUN } from "./sun";
 
 export function siteScale(site: IslandSite): number {
   return Math.max(
@@ -21,17 +22,19 @@ export function siteScale(site: IslandSite): number {
 
 export class IslandAtmosphere {
   readonly group = new Group();
-  private readonly sun = new DirectionalLight("#fff5dc", 2.5);
-  private readonly hemisphere = new HemisphereLight("#fffdf3", "#a6b596", 1.6);
-  private readonly rays = new Vector3(-180, 300, 160).normalize();
+  private readonly sun = new DirectionalLight("#fff3da", 3.3);
+  private readonly hemisphere = new HemisphereLight("#f4f8ff", "#c8bfa8", 1.25);
   private readonly reach: number;
   private readonly home: { readonly sun: Vector3; readonly target: Vector3 };
   private frame = "";
   constructor(site: IslandSite) {
     const scale = siteScale(site);
     this.reach = 250 * scale;
-    this.sun.position.set(site.center[0] - 215 * scale, 300 * scale, site.center[1] + 190 * scale);
     this.sun.target.position.set(site.center[0] - 35 * scale, 0, site.center[1] + 30 * scale);
+    this.sun.position
+      .copy(SUN)
+      .multiplyScalar(384 * scale)
+      .add(this.sun.target.position);
     this.home = { sun: this.sun.position.clone(), target: this.sun.target.position.clone() };
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
@@ -88,7 +91,7 @@ export class IslandAtmosphere {
       this.sun.target.position.copy(this.home.target);
     } else {
       this.sun.target.position.set(x, y, z);
-      this.sun.position.copy(this.rays).multiplyScalar(320).add(this.sun.target.position);
+      this.sun.position.copy(SUN).multiplyScalar(320).add(this.sun.target.position);
     }
     Object.assign(camera, {
       left: -half,
@@ -101,9 +104,9 @@ export class IslandAtmosphere {
     this.sun.shadow.normalBias = 0.6 * (half / this.reach) + 0.01;
   }
   setPalette(palette: IslandPalette): void {
-    this.sun.color.set(palette.night ? "#c0d9ff" : "#fff5dc");
-    this.sun.intensity = palette.night ? 1.5 : 2.5;
-    this.hemisphere.intensity = palette.night ? 1.1 : 1.6;
+    this.sun.color.set(palette.night ? "#c0d9ff" : "#fff3da");
+    this.sun.intensity = palette.night ? 1.5 : 3.3;
+    this.hemisphere.intensity = palette.night ? 1.1 : 1.25;
   }
   dispose(): void {
     this.sun.shadow.dispose();

@@ -114,9 +114,13 @@ async function listWorlds(): Promise<void> {
     }),
   );
 }
+function approvedYear(id: string): number | null {
+  const year = /^\d{4}/.exec(entries.find((entry) => entry.id === id)?.approved ?? "")?.[0];
+  return year ? Number(year) : null;
+}
 // Blender-made parts dress the measured outlines; none of them is survey data.
 const STAGING =
-  " 창·발코니·현관·옥탑 모양과 나무·가로등·벤치·놀이터·정자 위치는 실제를 조사한 것이 아니라 꾸며 넣은 연출이에요.";
+  " 외벽 색·창·발코니·현관·옥탑 모양은 준공 연도와 건물 용도에 맞춰 고른 연출이고, 나무·가로등·벤치·놀이터·정자 위치도 실제를 조사한 것이 아니에요.";
 function describeSources(world: SpatialWorld): void {
   const entry = entries.find((candidate) => candidate.id === world.id),
     basis = element("#v-basis", HTMLElement),
@@ -180,7 +184,7 @@ async function openComplex(): Promise<void> {
       loadParty(),
     ]);
     if (current !== revision || signal.aborted) return;
-    session = new VillageSession(world, preferences, kit, people, transit);
+    session = new VillageSession(world, preferences, kit, people, transit, approvedYear(world.id));
     refreshNeighborhood();
     refreshWalks();
     void populate(session);
