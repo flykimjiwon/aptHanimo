@@ -164,6 +164,10 @@ export class VillageKit {
       if (pieces.length > 0) this.parts.set(node.name, pieces);
     }
   }
+  // The geometry of one slot of a part, for things that change while they are shown.
+  shape(name: string, slot: string): BufferGeometry | null {
+    return this.parts.get(name)?.find((piece) => piece.slot === slot)?.geometry ?? null;
+  }
   has(name: string): boolean {
     return this.parts.has(name);
   }

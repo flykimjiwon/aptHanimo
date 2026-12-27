@@ -21,8 +21,8 @@ SHOT = ARGS[2] if len(ARGS) > 2 else None
 SLOTS = {
     "paint": (0.75, 0.77, 0.78), "glass": (0.03, 0.05, 0.06), "dark": (0.03, 0.03, 0.035),
     "metal": (0.55, 0.57, 0.58), "lamp": (0.95, 0.95, 0.9), "tail": (0.6, 0.02, 0.02),
-    "plate": (0.92, 0.92, 0.9), "red": (0.9, 0.05, 0.03), "red_off": (0.16, 0.03, 0.03),
-    "amber_off": (0.2, 0.12, 0.03), "green": (0.05, 0.75, 0.35), "green_off": (0.03, 0.14, 0.08),
+    "plate": (0.92, 0.92, 0.9), "lens_red": (0.9, 0.05, 0.03),
+    "lens_amber": (0.2, 0.12, 0.03), "lens_green": (0.05, 0.75, 0.35), "lens_arrow": (0.03, 0.14, 0.08),
     "yellow": (0.95, 0.65, 0.05), "apple": (0.7, 0.06, 0.05), "wood": (0.45, 0.28, 0.14), "board": (0.12, 0.2, 0.18),
     "fruit": (0.85, 0.35, 0.08), "leafy": (0.2, 0.45, 0.12),
 }
@@ -398,7 +398,7 @@ def walk_signal():
     tube(bm, "metal", (0, 0, 1.6), 0.055, 3.2, seg=8)
     tube(bm, "metal", (0, 0, 0.05), 0.12, 0.1, seg=8)
     box(bm, "dark", (0, -0.12, 2.78), (0.36, 0.2, 0.74), bevel=0.02)
-    for z, slot in ((2.95, "red_off"), (2.61, "green")):
+    for z, slot in ((2.95, "lens_red"), (2.61, "lens_green")):
         box(bm, slot, (0, -0.226, z), (0.25, 0.014, 0.25))
         box(bm, "dark", (0, -0.29, z + 0.155), (0.31, 0.15, 0.02))
     box(bm, "yellow", (0, -0.08, 1.1), (0.14, 0.1, 0.24), bevel=0.02)
@@ -412,7 +412,7 @@ def road_signal():
     # 앞(-y)에서 오는 차가 본다. 팔은 도로 쪽(-x)으로 뻗는다.
     tube(bm, "metal", (-2.3, 0, 6.2), 0.055, 4.6, "X", 8)
     box(bm, "dark", (-3.6, -0.14, 6.2), (1.5, 0.2, 0.42), bevel=0.02)
-    for x, slot in ((-4.13, "red"), (-3.78, "amber_off"), (-3.43, "green_off"), (-3.08, "green_off")):
+    for x, slot in ((-4.13, "lens_red"), (-3.78, "lens_amber"), (-3.43, "lens_arrow"), (-3.08, "lens_green")):
         tube(bm, slot, (x, -0.246, 6.2), 0.145, 0.014, "Y", 14)
         box(bm, "dark", (x, -0.33, 6.36), (0.3, 0.18, 0.02))
     to_object("road_signal", bm, 40)

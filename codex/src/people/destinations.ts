@@ -1,5 +1,7 @@
 import type { IslandNavigation } from "../island/site";
 import type { SpatialWorld, XY } from "../spatial/types";
+import { kerbside } from "../street/crossings";
+import type { RoadMap } from "../street/roads";
 import type { StreetGraph, StreetReach, StreetStart, StreetWalk } from "./streets";
 import { Trail } from "./trail";
 import type { WorldTransit } from "./transit";
@@ -31,23 +33,33 @@ export function streetStarts(
   position: XY,
 ): StreetStart[] {
   const starts: StreetStart[] = [],
-    chosen: XY[] = [];
+    // Ways out that lead over a main road first, used only when there is no other.
+    spare: StreetStart[] = [],
+    tried: { readonly at: XY; readonly apart: number }[] = [];
   for (const [node, away] of graph.near(position, 260)) {
     const p = graph.nodes[node];
-    if (!p || chosen.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 45)) continue;
+    if (!p || tried.some(({ at, apart }) => Math.hypot(p[0] - at[0], p[1] - at[1]) < apart))
+      continue;
     if (away < 2) return [{ node, points: [position], metres: away }];
     const door = navigation.passable(p, "walk") ? p : navigation.nearestPassable(p, "walk", 16),
       path = door ? navigation.path(position, door, "walk") : null;
-    if (!path) continue;
-    chosen.push(p);
+    // Looking for a way is slow, so the surroundings of a place without one are left out too.
+    if (!path) {
+      if (door) tried.push({ at: p, apart: 20 });
+      continue;
+    }
     const points: XY[] = [...path, p].filter((point, i, all) => {
-      const last = all[i - 1];
-      return !last || Math.hypot(point[0] - last[0], point[1] - last[1]) > 0.05;
-    });
-    starts.push({ node, points, metres: points.length > 1 ? new Trail(points).length : 0 });
-    if (starts.length >= 8) break;
+        const last = all[i - 1];
+        return !last || Math.hypot(point[0] - last[0], point[1] - last[1]) > 0.05;
+      }),
+      start = { node, points, metres: points.length > 1 ? new Trail(points).length : 0 },
+      open = graph.over(points) < 8;
+    tried.push({ at: p, apart: open ? 45 : 6 });
+    (open ? starts : spare).push(start);
+    if (starts.length >= 8 || starts.length + spare.length >= 14) break;
   }
   if (starts.length > 0) return starts;
+  if (spare.length > 0) return spare;
   const nearest = graph.near(position, 400)[0];
   return nearest ? [{ node: nearest[0], points: [position], metres: nearest[1] }] : [];
 }
@@ -64,6 +76,7 @@ export function destinations(
   world: SpatialWorld,
   transit: WorldTransit,
   reach: StreetReach,
+  roads: RoadMap,
 ): Destination[] {
   const out: Destination[] = [];
   const add = (
@@ -101,7 +114,14 @@ export function destinations(
     if (out.length < 2 && !out.some((d) => d.name.split(" ")[0] === station)) out.push(exit);
   }
   const stops = closest(
-    transit.bus.map((stop) => add(stop.id, "bus", `${stop.name} 정류장`, stop.position)),
+    transit.bus.map((stop) =>
+      add(
+        stop.id,
+        "bus",
+        `${stop.name} 정류장`,
+        kerbside(roads, stop.position)?.at ?? stop.position,
+      ),
+    ),
   );
   for (const stop of stops)
     if (out.filter((d) => d.kind === "bus").length < 2 && !out.some((d) => d.name === stop.name))

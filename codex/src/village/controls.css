@@ -22,7 +22,7 @@ button.v-primary {
   color: var(--v-paper);
   border: 0;
 }
-body[data-theme="dusk"] button.v-primary {
+body[data-theme="dusk"] button.v-primary:not([aria-pressed="true"]) {
   color: #253b34;
 }
 .v-tools {

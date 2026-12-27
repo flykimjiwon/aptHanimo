@@ -121,7 +121,7 @@ function approvedYear(id: string): number | null {
 }
 // Blender-made parts dress the measured outlines; none of them is survey data.
 const STAGING =
-  " 외벽 색·창·발코니·현관·옥탑 모양은 준공 연도와 건물 용도에 맞춰 고른 연출이고, 나무·가로등·벤치·놀이터·정자 위치도 실제를 조사한 것이 아니에요. 횡단보도·신호등·가게 종류는 지도에 등록된 것만 그려서 빠진 곳이 있을 수 있고, 간판 모양과 층·주차된 차·차선은 연출이에요.";
+  " 외벽 색·창·발코니·현관·옥탑 모양은 준공 연도와 건물 용도에 맞춰 고른 연출이고, 나무·가로등·벤치·놀이터·정자 위치도 실제를 조사한 것이 아니에요. 횡단보도·신호등·가게 종류는 지도에 등록된 것만 그려서 빠진 곳이 있을 수 있고, 간판 모양과 층·주차된 차·차선·신호가 바뀌는 시간은 연출이에요.";
 function describeSources(world: SpatialWorld): void {
   const entry = entries.find((candidate) => candidate.id === world.id),
     basis = element("#v-basis", HTMLElement),

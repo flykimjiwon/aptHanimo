@@ -16,9 +16,11 @@ import { hideBelow } from "../island/levels";
 import type { IslandPalette } from "../island/palettes";
 import { insideRing } from "../island/site";
 import type { SpatialWorld, XY } from "../spatial/types";
-import { type Crossing, layCrossings, signalPosts } from "./crossings";
+import { beyond, type Crossing, layCrossings, signalPosts } from "./crossings";
 import type { Street } from "./data";
 import { gloss } from "./gloss";
+import { SignalLamps } from "./lamps";
+import { Lights } from "./lights";
 import { type CarKind, layLot, type ParkedCar, parkAlong, wallsOf } from "./parking";
 import { RoadMap, type RoadPiece, seeded } from "./roads";
 import { hangSigns, type ShopSign } from "./shops";
@@ -27,9 +29,7 @@ const LIFT = 0.03;
 
 function streetMaterials(palette: IslandPalette): ReadonlyMap<string, MeshStandardMaterial> {
   const plain = (color: string, roughness = 0.8): MeshStandardMaterial =>
-      new MeshStandardMaterial({ color, roughness }),
-    light = (color: string): MeshStandardMaterial =>
-      new MeshStandardMaterial({ color, roughness: 0.4, emissive: color, emissiveIntensity: 0.9 });
+    new MeshStandardMaterial({ color, roughness });
   return new Map([
     ["paint", gloss(plain("#ffffff", 0.42), palette, 0.16)],
     ["glass", gloss(plain("#0f171b", 0.2), palette, 0.5)],
@@ -38,11 +38,6 @@ function streetMaterials(palette: IslandPalette): ReadonlyMap<string, MeshStanda
     ["lamp", plain("#eef2f0", 0.3)],
     ["tail", plain("#8f1a18", 0.4)],
     ["plate", plain("#f3f3ee", 0.6)],
-    ["red", light("#e0301e")],
-    ["green", light("#1fc27a")],
-    ["red_off", plain("#3b1512")],
-    ["amber_off", plain("#3d2c10")],
-    ["green_off", plain("#12301f")],
     ["yellow", plain("#e3ad2b")],
     ["wood", plain("#8f6a45")],
     ["board", plain("#25332f")],
@@ -57,6 +52,8 @@ export class Streets {
   readonly roads: RoadMap;
   readonly crossings: readonly Crossing[];
   readonly signs: ReadonlyMap<string, readonly ShopSign[]>;
+  readonly posts: ReturnType<typeof signalPosts>;
+  readonly lights: Lights;
   constructor(
     readonly world: SpatialWorld,
     readonly street: Street,
@@ -64,6 +61,8 @@ export class Streets {
     this.roads = new RoadMap(world);
     this.crossings = layCrossings(street, this.roads);
     this.signs = hangSigns(world, street, this.roads);
+    this.posts = signalPosts(this.crossings, street, this.roads);
+    this.lights = new Lights(this.crossings, this.posts.road);
   }
 }
 export type StreetSetting = {
@@ -117,6 +116,23 @@ class Paint {
     return mesh;
   }
 }
+
+// True where another crossing already has its stripes, or paints them on over the next lanes.
+const painted = (p: XY, own: Crossing, crossings: readonly Crossing[]): boolean => {
+  const first = crossings.indexOf(own);
+  return crossings.some(({ center, road, depth, reach }, i) => {
+    if (i === first) return false;
+    const x = p[0] - center[0],
+      z = p[1] - center[1],
+      off = x * road.right[0] + z * road.right[1],
+      [right, left] = (i < first && reach) || [road.width / 2, road.width / 2];
+    return (
+      off < right + 0.2 &&
+      off > -left - 0.2 &&
+      Math.abs(x * road.along[0] + z * road.along[1]) < depth / 2 + own.depth / 2
+    );
+  });
+};
 
 // Lane lines follow the drawn width and whether the map says the road is one-way.
 function lanes(
@@ -211,28 +227,38 @@ export function streetscape(
   group.name = "streetscape";
   for (const piece of roads.pieces) lanes(piece, streets, oneway, white, yellow, setting);
   const shown = crossings.filter((c) => drawn(c.center));
-  for (const { center, road, depth } of shown) {
-    const { along, right, width } = road,
+  for (const crossing of shown) {
+    const { center, road, depth, reach } = crossing,
+      { along, right, width } = road,
       bars = Math.max(3, Math.floor((width - 0.5) / 0.95)),
-      gap = (width - 0.4) / bars;
-    for (let i = 0; i < bars; i++) {
-      const off = -width / 2 + 0.2 + gap * (i + 0.5);
-      white.bar([center[0] + right[0] * off, center[1] + right[1] * off], along, depth, gap * 0.52);
-    }
+      gap = (width - 0.4) / bars,
+      across = (off: number): XY => [center[0] + right[0] * off, center[1] + right[1] * off];
+    for (let i = 0; i < bars; i++)
+      white.bar(across(-width / 2 + 0.2 + gap * (i + 0.5)), along, depth, gap * 0.52);
     for (const side of [1, -1]) {
+      // On over the next carriageway, where that has no crossing of its own on the map.
+      const end = reach?.[side > 0 ? 0 : 1] ?? width / 2;
+      for (let off = width / 2 + 0.2 + gap / 2; off < end - 0.3; off += gap) {
+        const p = across(off * side);
+        if (roads.paved(p) && !painted(p, crossing, shown)) white.bar(p, along, depth, gap * 0.52);
+      }
       // Raised yellow blocks that tell people who cannot see where the kerb is.
-      const off = (width / 2 + 0.55) * side,
-        p: XY = [center[0] + right[0] * off, center[1] + right[1] * off];
-      if (roads.edge(p) > 0.3) blocks.bar(p, along, depth, 0.6);
+      for (const kerb of end > width / 2 + 0.5 ? [width / 2, end] : [width / 2]) {
+        const p = across((kerb + 0.55) * side);
+        if (roads.edge(p) > 0.3) blocks.bar(p, along, depth, 0.6);
+      }
       if (width < 8 || (oneway.has(road.way) && side < 0)) continue;
       const half = oneway.has(road.way) ? width - 0.6 : width / 2 - 0.5,
         aside = oneway.has(road.way) ? 0 : (width / 4) * side,
-        back = -(depth / 2 + 2.2) * side,
+        before = depth / 2 + 2.2,
+        back = -before * side,
         stop: XY = [
           center[0] + along[0] * back + right[0] * aside,
           center[1] + along[1] * back + right[1] * aside,
         ];
-      white.bar(stop, right, half, 0.4);
+      // Of two crossings side by side only the outer one has a stop line.
+      if (beyond(center, road, side > 0 ? -1 : 1, before, crossings) === before)
+        white.bar(stop, right, half, 0.4);
     }
   }
   const lots = street.parking
@@ -280,15 +306,14 @@ export function streetscape(
     ...lots.flatMap((item) => item.cars),
     ...parkAlong(roads, shown, setting.stops, site, walls, drawn),
   ];
-  const posts = signalPosts(shown, street, roads),
-    signals = {
-      walk: posts.walk.filter((post) => drawn(post.position)),
-      road: posts.road.filter((post) => drawn(post.position)),
-    };
+  const walkPosts = streets.posts.walk.filter((post) => drawn(post.position)),
+    roadPosts = streets.posts.road
+      .map((post, i) => ({ ...post, index: i }))
+      .filter((post) => drawn(post.position));
   group.userData.counts = {
     crossings: shown.length,
-    walkSignals: signals.walk.length,
-    roadSignals: signals.road.length,
+    walkSignals: walkPosts.length,
+    roadSignals: roadPosts.length,
     lots: lots.length,
     cars: cars.length,
     signs: [...streets.signs.values()].reduce((sum, list) => sum + list.length, 0),
@@ -324,18 +349,36 @@ export function streetscape(
         list.map((item) => new Color(item.color)),
       ),
     );
-  group.add(
-    kit.instances(
-      "walk_signal",
-      signals.walk.map((s) => put(s.position, s.facing)),
-      materials,
-    ),
-    kit.instances(
-      "road_signal",
-      signals.road.map((s) => put(s.position, s.facing)),
-      materials,
-    ),
-  );
+  const lamps = new SignalLamps(kit),
+    { lights } = streets,
+    walkers = walkPosts.map((post) => ({
+      matrix: put(post.position, post.facing),
+      lit: (blink: boolean) => {
+        const light = lights.walk(post.crossing ?? "");
+        return light === "ending" ? (blink ? "green" : null) : light;
+      },
+    })),
+    drivers = roadPosts.map((post) => ({
+      matrix: put(post.position, post.facing),
+      lit: () => lights.car(post.index),
+    }));
+  for (const [name, posts] of [
+    ["walk_signal", walkers],
+    ["road_signal", drivers],
+  ] as const) {
+    group.add(
+      kit.instances(
+        name,
+        posts.map((post) => post.matrix),
+        materials,
+      ),
+    );
+    lamps.add(name, posts);
+  }
+  hideBelow(lamps.group, 4);
+  lamps.update(true);
+  group.add(lamps.group);
+  group.userData.lamps = lamps;
   // Tables, boards and crates only where there is room between the shop and the street.
   const props = new Map<string, Matrix4[]>();
   for (const [id, signs] of streets.signs) {

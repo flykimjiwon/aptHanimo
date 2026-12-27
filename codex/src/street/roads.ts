@@ -13,6 +13,10 @@ export type RoadPiece = {
   readonly right: XY;
 };
 const CELL = 24;
+// Finer grid for the many "is this asphalt" questions: one lookup answers each of them.
+const TILE = 8;
+const tile = (x: number, z: number): number =>
+  (Math.floor(x / TILE) + 4096) * 8192 + Math.floor(z / TILE) + 4096;
 
 export const wayOf = (id: string): string => id.replace(/-\d+$/, "");
 export const seeded = (x: number, z: number): number => {
@@ -24,6 +28,7 @@ export const seeded = (x: number, z: number): number => {
 export class RoadMap {
   readonly pieces: readonly RoadPiece[];
   private readonly cells = new Map<string, RoadPiece[]>();
+  private readonly tiles = new Map<number, RoadPiece[]>();
   constructor(world: SpatialWorld) {
     const pieces: RoadPiece[] = [];
     for (const path of world.paths) {
@@ -46,6 +51,7 @@ export class RoadMap {
           right: [-dz / length, dx / length],
         };
         pieces.push(piece);
+        this.pave(piece);
         const steps = Math.ceil(length / (CELL / 2)),
           seen = new Set<string>();
         for (let j = 0; j <= steps; j++) {
@@ -59,6 +65,37 @@ export class RoadMap {
       }
     }
     this.pieces = pieces;
+  }
+  private pave(piece: RoadPiece): void {
+    const { a, along, right, width, length } = piece,
+      seen = new Set<number>();
+    for (let s = 0; ; s = Math.min(length, s + TILE / 2)) {
+      for (let w = -width / 2; ; w = Math.min(width / 2, w + TILE / 2)) {
+        const key = tile(a[0] + along[0] * s + right[0] * w, a[1] + along[1] * s + right[1] * w);
+        if (!seen.has(key)) {
+          seen.add(key);
+          const list = this.tiles.get(key);
+          if (list) list.push(piece);
+          else this.tiles.set(key, [piece]);
+        }
+        if (w >= width / 2) break;
+      }
+      if (s >= length) break;
+    }
+  }
+  // Width of the widest road whose asphalt lies under the point, 0 on open ground. `except`
+  // leaves out one way, `inset` ignores that much at the edges.
+  widthAt(p: XY, except = "", inset = 0.05): number {
+    let widest = 0;
+    for (const { way, a, along, right, width, length } of this.tiles.get(tile(p[0], p[1])) ?? []) {
+      if (width <= widest || way === except) continue;
+      const x = p[0] - a[0],
+        z = p[1] - a[1],
+        s = x * along[0] + z * along[1];
+      if (s < 0 || s > length) continue;
+      if (Math.abs(x * right[0] + z * right[1]) < width / 2 - inset) widest = width;
+    }
+    return widest;
   }
   // Roads that may pass within one cell (24 m) of the point.
   around(p: XY): ReadonlySet<RoadPiece> {
@@ -94,16 +131,18 @@ export class RoadMap {
       least = Math.min(least, pointSegmentDistance(p, piece.a, piece.b) - piece.width / 2);
     return least;
   }
-  // True on the asphalt of any road.
-  paved(p: XY): boolean {
-    for (const { a, along, right, width, length } of this.around(p)) {
+  // Every piece whose asphalt lies under the point.
+  under(p: XY): RoadPiece[] {
+    return (this.tiles.get(tile(p[0], p[1])) ?? []).filter(({ a, along, right, width, length }) => {
       const x = p[0] - a[0],
         z = p[1] - a[1],
         s = x * along[0] + z * along[1];
-      if (s < 0 || s > length) continue;
-      if (Math.abs(x * right[0] + z * right[1]) < width / 2 - 0.05) return true;
-    }
-    return false;
+      return s >= 0 && s <= length && Math.abs(x * right[0] + z * right[1]) < width / 2 - 0.05;
+    });
+  }
+  // True on the asphalt of any road.
+  paved(p: XY): boolean {
+    return this.widthAt(p) > 0;
   }
   // True where a different road's surface already covers the point, as with two carriageways
   // that are mapped side by side.

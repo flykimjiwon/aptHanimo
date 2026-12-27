@@ -8,7 +8,8 @@ import {
   SRGBColorSpace,
 } from "three";
 import type { XY } from "../spatial/types";
-import type { StreetGraph } from "./streets";
+import { kerbside } from "../street/crossings";
+import type { RoadMap } from "../street/roads";
 import type { TransitPlace, WorldTransit } from "./transit";
 
 // Bus stops and subway exits stand at their mapped positions. The sign and canopy shapes are
@@ -125,7 +126,7 @@ function subwayExit(
 
 export function transitPlaces(
   transit: WorldTransit,
-  graph: StreetGraph,
+  roads: RoadMap,
   heightAt: (point: XY) => number,
   drawn: (point: XY) => boolean,
 ): Group {
@@ -136,23 +137,12 @@ export function transitPlaces(
   const place = (item: TransitPlace, build: () => Group, kerb: boolean): void => {
     if (!drawn(item.position)) return;
     const object = build(),
-      [x, z] = item.position,
-      near = graph.near(item.position, 60)[0],
-      edge = near ? graph.exits(near[0])[0] : undefined,
-      a = near ? graph.nodes[near[0]] : undefined,
-      b = edge ? graph.nodes[edge.to] : undefined;
-    // Signs face along the street, so people walking towards them can read them.
-    if (a && b) object.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]);
-    let at: XY = [x, z];
-    if (a && b && edge?.path.kind === "road" && kerb) {
       // The drawn road width is an estimate, so a stop is moved sideways onto the drawn kerb.
-      const dx = b[0] - a[0],
-        dz = b[1] - a[1],
-        length = Math.hypot(dx, dz) || 1,
-        across = ((x - a[0]) * -dz + (z - a[1]) * dx) / length,
-        shift = Math.sign(across || 1) * (edge.path.width / 2 + 0.7) - across;
-      if (Math.abs(shift) < 14) at = [x + (-dz / length) * shift, z + (dx / length) * shift];
-    }
+      beside = kerb ? kerbside(roads, item.position) : null,
+      road = beside?.road ?? roads.nearest(item.position, 23)?.piece,
+      at = beside?.at ?? item.position;
+    // Signs face along the street, so people walking towards them can read them.
+    if (road) object.rotation.y = Math.atan2(road.along[0], road.along[1]);
     object.position.set(at[0], heightAt(at), at[1]);
     object.userData.transit = item.id;
     group.add(object);

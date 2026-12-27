@@ -17,6 +17,7 @@ import { SurfaceIndex } from "../people/surface";
 import { NO_TRANSIT, type WorldTransit } from "../people/transit";
 import type { SpatialWorld, XY } from "../spatial/types";
 import { NO_STREET, type Street } from "../street/data";
+import { SignalLamps } from "../street/lamps";
 import { Streets, streetscape } from "../street/streetscape";
 import { buddyCompanion, peopleCompanion } from "./companion";
 import type { Pose, Preferences } from "./options";
@@ -51,6 +52,8 @@ export class VillageSession {
   private surface: SurfaceIndex | null = null;
   private places: Group | null = null;
   private residents: Residents | null = null;
+  private lamps: SignalLamps | null = null;
+  private clock = 0;
   private rect: TownRect;
   private destination: Destination | null = null;
   private found: { readonly wheels: boolean; readonly items: readonly Destination[] } | null = null;
@@ -72,11 +75,12 @@ export class VillageSession {
     const site = siteFor(world);
     this.site = site;
     this.preferences = preferences;
-    this.graph = new StreetGraph(world);
     this.streets = new Streets(world, street);
+    this.graph = new StreetGraph(world, this.streets.crossings, this.streets.roads);
     this.rect = townRect(world, site);
     this.actor = new VillageWalker(world, site, preferences);
     this.actor.ground = (point) => this.surface?.heightAt(point) ?? null;
+    this.actor.mayCross = this.streets.lights.mayCross;
     try {
       this.view = new IslandView(element("#v-canvas", HTMLElement), world, {
         labelHost: element("#v-labels", HTMLElement),
@@ -95,6 +99,10 @@ export class VillageSession {
     this.view.beforeRender = () => this.frame();
     this.setPalette(preferences);
     this.setParty(preferences);
+    this.view.crowd = {
+      animated: (reduced) => !reduced && this.view.following,
+      update: (delta, reduced) => this.liven(delta, reduced),
+    };
     const buildings = element("#v-building", HTMLSelectElement);
     buildings.replaceChildren(new Option("동 번호로 찾기", ""));
     for (const building of world.buildings.filter((b) => b.kind === "core"))
@@ -146,20 +154,21 @@ export class VillageSession {
     }
     this.places = transitPlaces(
       this.transit,
-      this.graph,
+      this.streets.roads,
       (p) => this.surface?.heightAt(p) ?? this.actor.navigation.heightAt(p),
       (p) => this.drawn(p, 6),
     );
     this.view.scene.add(this.places);
-    this.view.dress(
-      streetscape(this.streets, this.streetKit, {
+    const scene = streetscape(this.streets, this.streetKit, {
         site: this.site.ring,
         palette: PALETTES[this.preferences.theme],
         heightAt: (p) => this.surface?.heightAt(p) ?? this.actor.navigation.heightAt(p),
         drawn: (p) => this.drawn(p, 5),
         stops: [...this.transit.bus, ...this.transit.subway].map((stop) => stop.position),
       }),
-    );
+      { lamps } = scene.userData;
+    this.lamps = lamps instanceof SignalLamps ? lamps : null;
+    this.view.dress(scene);
     this.routeVersion = -1;
   }
   private drawn(p: XY, pad = 14): boolean {
@@ -203,26 +212,29 @@ export class VillageSession {
       {
         heightAt: (p) => this.surface?.heightAt(p) ?? this.actor.navigation.heightAt(p),
         drawn: (p) => this.drawn(p),
+        mayCross: this.streets.lights.mayCross,
       },
       { count, focus: this.site.center, radius: this.crowdRadius },
     );
     this.view.scene.add(this.residents.group);
     this.introduce();
-    this.view.crowd = {
-      animated: (reduced) => !reduced && this.view.following,
-      update: (delta, reduced) => {
-        if (reduced) return;
-        const p = this.actor.position;
-        // Near a walker the crowd gathers close by; in the overview it spreads over the island.
-        this.residents?.update(
-          delta * this.actor.rate,
-          this.view.following ? [p.x, p.z] : this.site.center,
-          this.view.following ? 50 : this.crowdRadius,
-          [p.x, p.z],
-        );
-      },
-    };
     this.refresh();
+  }
+  // Lights and passers-by run at the speed the walk is watched at, so nobody waits longer than
+  // their steps say. Lights change with reduced motion too: a walk would stop at them forever.
+  private liven(delta: number, reduced: boolean): void {
+    this.clock += delta;
+    this.streets.lights.advance(delta * this.actor.rate);
+    this.lamps?.update(reduced || this.clock % 1 < 0.5);
+    if (reduced) return;
+    const p = this.actor.position;
+    // Near a walker the crowd gathers close by; in the overview it spreads over the island.
+    this.residents?.update(
+      delta * this.actor.rate,
+      this.view.following ? [p.x, p.z] : this.site.center,
+      this.view.following ? 50 : this.crowdRadius,
+      [p.x, p.z],
+    );
   }
   private get crowdRadius(): number {
     const { minX, maxX, minZ, maxZ } = this.site.bounds;
@@ -236,7 +248,12 @@ export class VillageSession {
       starts = streetStarts(this.graph, this.actor.navigation, [p.x, p.z]);
     this.found = {
       wheels,
-      items: destinations(this.world, this.transit, this.graph.reach(starts, wheels)),
+      items: destinations(
+        this.world,
+        this.transit,
+        this.graph.reach(starts, wheels),
+        this.streets.roads,
+      ),
     };
     return this.found.items;
   }
@@ -445,16 +462,18 @@ export class VillageSession {
       this.marker.style.left = `${((screen.x + 1) / 2) * size.x}px`;
       this.marker.style.top = `${((1 - screen.y) / 2) * size.y}px`;
     } else if (!this.marker.hidden) this.marker.hidden = true;
-    const state = `${this.actor.state}:${this.actor.pose}`;
+    const state = `${this.actor.state}:${this.actor.pose}:${this.actor.waiting}`;
     if (state !== this.state) {
       this.state = state;
       if (this.actor.state === "arrived")
         markExplored(complexSchema.parse(this.world.id), "arrival");
       const messages = {
         idle: "바닥을 누르면 그곳으로 걸어가요.",
-        moving: this.destination
-          ? "실제 지도 길을 따라 걷고 있어요."
-          : "산책 중이에요. 언제든 멈추거나 다른 곳을 골라도 좋아요.",
+        moving: this.actor.waiting
+          ? "횡단보도 앞에서 초록불을 기다리고 있어요."
+          : this.destination
+            ? "실제 지도 길을 따라 걷고 있어요."
+            : "산책 중이에요. 언제든 멈추거나 다른 곳을 골라도 좋아요.",
         paused: "잠시 멈췄어요. 산책을 다시 누르면 이어서 걸어요.",
         arrived: this.destination
           ? "도착했어요. 산책을 다시 누르면 같은 길로 돌아가요."

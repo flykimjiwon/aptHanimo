@@ -172,8 +172,8 @@
    "materials": [
     "dark",
     "metal",
-    "red_off",
-    "green",
+    "lens_red",
+    "lens_green",
     "yellow"
    ]
   },
@@ -188,9 +188,10 @@
    "materials": [
     "dark",
     "metal",
-    "red",
-    "amber_off",
-    "green_off"
+    "lens_red",
+    "lens_amber",
+    "lens_green",
+    "lens_arrow"
    ]
   },
   "sign_board": {

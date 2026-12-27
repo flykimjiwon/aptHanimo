@@ -1,7 +1,7 @@
 import { Group } from "three";
 import { IslandNavigation, type IslandSite, islandPaths } from "../island/site";
 import { turnTowards } from "../people/residents";
-import type { Trail } from "../people/trail";
+import type { MayCross, Trail } from "../people/trail";
 import { type MotorPosition, MovementMotor } from "../scene/motor";
 import type { SpatialWorld, XY } from "../spatial/types";
 import { buddyCompanion, type Companion } from "./companion";
@@ -19,6 +19,9 @@ export class VillageWalker {
   private heading = 0;
   // Height of the drawn ground, set once the scenery exists.
   ground: ((point: XY) => number | null) | null = null;
+  // Asked at the kerb of a crossing with lights.
+  mayCross: MayCross = () => true;
+  waiting = false;
   // How many times faster than real walking people move. Never used for time estimates.
   rate = 1;
   private targets: XY[] = [];
@@ -107,6 +110,7 @@ export class VillageWalker {
   leave(): void {
     if (!this.trail) return;
     this.trail = null;
+    this.waiting = false;
     this.active = false;
     this.state = "idle";
     this.arrivalTime = 0;
@@ -146,6 +150,7 @@ export class VillageWalker {
   }
   pause(): void {
     this.active = false;
+    this.waiting = false;
     this.motor.stop();
     if (this.state === "moving") this.state = "paused";
   }
@@ -185,7 +190,14 @@ export class VillageWalker {
   }
   private follow(trail: Trail, delta: number): void {
     const pace = this.companion.pace ?? 1.2;
-    this.progress += pace * this.rate * delta * this.direction;
+    const step = trail.advance(
+      this.progress,
+      pace * this.rate * delta * this.direction,
+      pace,
+      this.mayCross,
+    );
+    this.progress = step.progress;
+    this.waiting = step.waiting;
     if (this.direction > 0 && this.progress >= trail.length) {
       this.progress = trail.length;
       this.active = false;

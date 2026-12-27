@@ -3,8 +3,8 @@ import type { XY } from "../spatial/types";
 import type { PeopleLibrary } from "./models";
 import { PARTIES, PASSERS } from "./parties";
 import { PartyView } from "./party";
-import { KERB, type StreetGraph } from "./streets";
-import type { Trail } from "./trail";
+import type { StreetGraph } from "./streets";
+import type { MayCross, Trail } from "./trail";
 
 type Passer = {
   readonly view: PartyView;
@@ -14,6 +14,7 @@ type Passer = {
   progress: number;
   heading: number;
   end: number;
+  waiting: boolean;
   // Sideways step out of the way of others, in metres to the right.
   dodge: number;
 };
@@ -21,6 +22,7 @@ export type ResidentsPlace = {
   readonly heightAt: (point: XY) => number;
   // Whether a point is on the part of the town that is drawn.
   readonly drawn: (point: XY) => boolean;
+  readonly mayCross: MayCross;
 };
 
 function randomFrom(seed: string): () => number {
@@ -65,6 +67,7 @@ export class Residents {
         progress: this.random() * seat.trail.length * 0.6,
         heading: Number.NaN,
         dodge: 0,
+        waiting: false,
       };
       this.passers.push(passer);
       this.group.add(passer.view.group);
@@ -92,30 +95,30 @@ export class Residents {
     }
     return null;
   }
-  private wander(start: number): { trail: Trail; end: number } | null {
-    const line: XY[] = [this.graph.nodes[start] ?? [0, 0]],
-      side = [0];
-    let at = start,
-      before = -1,
-      metres = 0;
-    const goal = 110 + this.random() * 140;
-    while (metres < goal) {
-      const ways = this.graph
-        .exits(at)
-        .filter(
-          (edge) => edge.to !== before && this.place.drawn(this.graph.nodes[edge.to] ?? [1e9, 0]),
-        );
-      const edge = ways[Math.floor(this.random() * ways.length)];
-      if (!edge) break;
-      const p = this.graph.nodes[edge.to];
-      if (!p) break;
-      line.push(p);
-      side.push(edge.path.kind === "road" ? edge.path.width / 2 + KERB : 0.4);
-      metres += edge.metres;
-      before = at;
-      at = edge.to;
+  // A walk to somewhere else in the neighbourhood, over crossings where the road is wide.
+  private wander(
+    start: number,
+    heading: number | null = null,
+  ): { trail: Trail; end: number } | null {
+    const reach = this.graph.reach([{ node: start, points: [], metres: 0 }], false, 260, true),
+      ends: number[] = [];
+    reach.cost.forEach((cost, node) => {
+      if (cost >= 90 && Number.isFinite(cost)) ends.push(node);
+    });
+    for (let tries = 0; tries < 8 && ends.length; tries++) {
+      const end = ends[Math.floor(this.random() * ends.length)] ?? start,
+        nodes = reach.nodesTo(end);
+      if (nodes.some((node) => !this.place.drawn(this.graph.nodes[node] ?? [1e9, 0]))) continue;
+      const a = this.graph.nodes[start],
+        b = this.graph.nodes[nodes[2] ?? end];
+      // Nobody turns straight back unless there is no other way.
+      if (heading !== null && a && b && tries < 6) {
+        const ahead = (b[0] - a[0]) * Math.sin(heading) + (b[1] - a[1]) * Math.cos(heading);
+        if (ahead < 0) continue;
+      }
+      return { trail: this.graph.trail(this.graph.line(nodes)), end };
     }
-    return metres < 40 ? null : { trail: this.graph.walkable(line, side), end: at };
+    return null;
   }
   private put(passer: Passer, delta: number, moved: number, reduced: boolean): void {
     const p = passer.trail.at(passer.progress);
@@ -123,9 +126,12 @@ export class Residents {
       ? p.heading
       : turnTowards(passer.heading, p.heading, delta * 3.2);
     // Everyone steps aside to their own right, so two groups meeting pass each other.
+    // Waiting at a kerb they line up beside each other.
     let wanted = 0;
-    for (const [x, z] of this.others(passer))
-      wanted = Math.max(wanted, 1.5 * (1 - Math.hypot(x - p.x, z - p.z) / 4.5));
+    for (const [x, z] of this.others(passer)) {
+      const push = Math.max(0, 1.5 * (1 - Math.hypot(x - p.x, z - p.z) / 4.5));
+      wanted = passer.waiting ? Math.min(3.2, wanted + push) : Math.max(wanted, push);
+    }
     passer.dodge += (wanted - passer.dodge) * (delta === 0 ? 1 : 1 - Math.exp(-delta * 2.5));
     const at: XY = [
       p.x - Math.cos(p.heading) * passer.dodge,
@@ -159,12 +165,20 @@ export class Residents {
       const { x, z } = passer.view.group.position;
       if (Math.hypot(x - focus[0], z - focus[1]) > radius * 1.5) {
         const seat = this.seat(focus, radius * 0.4, radius);
-        if (seat) Object.assign(passer, seat, { progress: 0, heading: Number.NaN });
+        if (seat) Object.assign(passer, seat, { progress: 0, heading: Number.NaN, waiting: false });
       }
-      const moved = passer.speed * delta;
-      passer.progress += moved;
+      const step = passer.trail.advance(
+          passer.progress,
+          passer.speed * delta,
+          passer.speed,
+          this.place.mayCross,
+        ),
+        moved = step.progress - passer.progress;
+      passer.progress = step.progress;
+      passer.waiting = step.waiting;
       if (passer.progress >= passer.trail.length) {
-        const next = this.wander(passer.end) ?? this.seat(focus, radius * 0.4, radius);
+        const next =
+          this.wander(passer.end, passer.heading) ?? this.seat(focus, radius * 0.4, radius);
         if (next) Object.assign(passer, next, { progress: 0 });
         else passer.progress = 0;
       }

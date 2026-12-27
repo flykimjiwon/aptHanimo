@@ -5,6 +5,7 @@ import type { SpatialWorld, XY } from "../spatial/types";
 import { siteFor } from "../village/sites";
 import { layCrossings, signalPosts } from "./crossings";
 import { NO_STREET, type Street, shopKind, streetSchema } from "./data";
+import { Lights } from "./lights";
 import { layLot, parkAlong, wallsOf } from "./parking";
 import { RoadMap } from "./roads";
 import { bays, hangSigns } from "./shops";
@@ -78,6 +79,114 @@ test("signals stand off the road, and drivers have theirs on the right", () => {
   expect(single.road).toHaveLength(1);
   const none = signalPosts(layCrossings(at(0, 0, false), map), at(0, 0, false), map);
   expect([...none.walk, ...none.road]).toHaveLength(0);
+});
+test("two carriageways are crossed in one go, clear of the asphalt of a junction", () => {
+  const second = plain.paths[0] as SpatialWorld["paths"][number],
+    dual = new RoadMap({
+      ...plain,
+      paths: [
+        ...plain.paths,
+        {
+          ...second,
+          id: "way/3-0",
+          points: [
+            [-60, 13],
+            [60, 13],
+          ],
+        },
+      ],
+    }),
+    both = layCrossings(
+      {
+        ...NO_STREET,
+        crossings: [
+          { id: "node/1", position: [0, 0], signals: true },
+          { id: "node/2", position: [1, 13], signals: false },
+        ],
+      },
+      dual,
+    );
+  // Right of a road drawn towards +x is +z.
+  expect(both.map((c) => c.reach?.map(Math.round))).toEqual([
+    [19, 6],
+    [6, 19],
+  ]);
+  expect(both.map((c) => c.signals)).toEqual([true, true]);
+  const { walk } = signalPosts(both, NO_STREET, dual);
+  expect(walk).toHaveLength(2);
+  for (const post of walk) expect(dual.edge(post.position)).toBeGreaterThan(0.1);
+  // Mapped inside the drawn junction with the 6 m road, so it moves along its road.
+  const [moved] = layCrossings(at(38, 0), new RoadMap(plain));
+  expect(moved?.center[0]).toBeGreaterThan(30);
+  expect(moved?.center[0]).toBeLessThan(35.1);
+  expect(moved?.reach).toEqual([6, 6]);
+});
+test("most mapped crossings have a pavement at both ends", async () => {
+  for (const id of ["xi", "cherbo", "a15805115", "a10025850"]) {
+    const crossings = layCrossings(await loadStreets(id), new RoadMap(await load(id)));
+    expect(crossings.length).toBeGreaterThan(40);
+    expect(crossings.filter((c) => c.reach).length / crossings.length).toBeGreaterThan(0.95);
+  }
+});
+test("cars have red whenever people may be on the road, and nobody waits forever", () => {
+  const map = new RoadMap(plain),
+    street: Street = {
+      ...NO_STREET,
+      crossings: [
+        { id: "node/1", position: [25, 0], signals: true },
+        { id: "node/2", position: [40, 16], signals: true },
+      ],
+    },
+    crossings = layCrossings(street, map),
+    { road } = signalPosts(crossings, street, map),
+    lights = new Lights(crossings, road),
+    seen = new Set<string>();
+  expect(road.length).toBeGreaterThan(1);
+  let waited = 0,
+    crossing = 0,
+    longest = 0;
+  for (let t = 0; t < 400; t += 0.25) {
+    lights.advance(0.25);
+    const [a, b] = [lights.walk("node/1"), lights.walk("node/2")];
+    seen.add(a);
+    // People cross one road at a time.
+    expect(a === "red" || b === "red").toBe(true);
+    road.forEach((post, i) => {
+      if (post.road.way !== "way/1") return;
+      seen.add(`car ${lights.car(i)}`);
+      if (a !== "red" || crossing > 0) expect(lights.car(i)).toBe("red");
+    });
+    // One slow group after another: 15.6 m at 0.8 m/s.
+    crossing = Math.max(0, crossing - 0.25);
+    if (crossing > 0) continue;
+    if (lights.mayCross("node/1", 19.5)) {
+      longest = Math.max(longest, waited);
+      waited = 0;
+      crossing = 19.5;
+    } else waited += 0.25;
+  }
+  expect([...seen].sort()).toEqual(["car amber", "car green", "car red", "ending", "green", "red"]);
+  expect(longest).toBeGreaterThan(5);
+  expect(longest).toBeLessThan(75);
+  // Without lights people simply cross.
+  expect(lights.mayCross("node/9", 60)).toBe(true);
+});
+test("the poles of drivers' lights stand clear of a second crossing next to the first", () => {
+  const map = new RoadMap(plain),
+    street: Street = {
+      ...NO_STREET,
+      crossings: [
+        { id: "node/1", position: [0, 0], signals: true },
+        { id: "node/2", position: [5, 0], signals: true },
+      ],
+    },
+    crossings = layCrossings(street, map),
+    { road } = signalPosts(crossings, street, map);
+  expect(crossings).toHaveLength(2);
+  expect(road).toHaveLength(2);
+  for (const { position } of road)
+    for (const { center, depth } of crossings)
+      expect(Math.abs(position[0] - center[0])).toBeGreaterThan(depth / 2 + 1);
 });
 test("parked cars leave crossings, junctions, stops, buildings and the complex free", () => {
   const site = siteFor(xi).ring,
