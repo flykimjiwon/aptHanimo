@@ -12,9 +12,11 @@ import {
 } from "three";
 import { type FacadeEdge, facadeEdges } from "../scene/facade-geometry";
 import type { XY } from "../spatial/types";
+import type { ShopSign } from "../street/shops";
+import { SignBoards } from "../street/signs";
 import type { CutBody } from "./cutaway";
 import { facadeMaterial } from "./facade-shader";
-import { type FacadeStyle, LAYOUT, type Layout } from "./facade-style";
+import { type FacadeStyle, FOOT, LAYOUT, type Layout } from "./facade-style";
 import type { IslandPalette } from "./palettes";
 import { insideRing, ringClearance } from "./site";
 
@@ -109,6 +111,8 @@ export type FacadeBody = {
   readonly name: string;
   // Given when many buildings share one mesh.
   readonly body: CutBody | null;
+  // Shops the map has at this building.
+  readonly signs?: readonly ShopSign[];
 };
 
 // Collects the walls, trims, roofs and numbers of one or many buildings into a few meshes.
@@ -120,6 +124,7 @@ export class FacadeBuilder {
   private readonly a: number[] = [];
   private readonly b: number[] = [];
   private readonly tone: number[] = [];
+  private readonly boards = new SignBoards();
   private readonly signs: {
     readonly text: string;
     readonly corners: readonly Point[];
@@ -139,6 +144,7 @@ export class FacadeBuilder {
       this.wall(building, edge, layout, floor);
       if (style.relief > 0) this.relief(building, edge, layout, floor, floors);
     }
+    if (body) for (const sign of building.signs ?? []) this.boards.add(sign, base, floor, body);
     this.coping(edges, top, style.trim, body);
     this.roof(ring, top, style.roof, body);
     this.rooftop(building, main);
@@ -166,7 +172,11 @@ export class FacadeBuilder {
       body,
     );
     const { length } = edge,
-      low = foot - base;
+      low = foot - base,
+      // Glass fronts only on the walls that have a shop.
+      ground = building.signs?.some((sign) => sign.floor === 0 && sign.edge.index === edge.index)
+        ? FOOT.open
+        : style.foot;
     for (const [u, v] of [
       [0, low],
       [length, low],
@@ -174,7 +184,7 @@ export class FacadeBuilder {
       [0, high - base],
     ] as const) {
       this.a.push(u, v, length, top - base);
-      this.b.push(layout, floor, seed, style.foot + 10 * style.crown);
+      this.b.push(layout, floor, seed, ground + 10 * style.crown);
       this.tone.push(style.tone.r, style.tone.g, style.tone.b);
     }
   }
@@ -569,6 +579,8 @@ export class FacadeBuilder {
     }
     const signs = this.numbers(palette);
     if (signs) group.add(signs);
+    const boards = this.boards.finish(palette);
+    if (boards) group.add(boards);
     return group;
   }
   private numbers(palette: IslandPalette): Mesh | null {

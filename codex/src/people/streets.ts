@@ -17,6 +17,7 @@ export type StreetWalk = {
   readonly steps: number;
   // How far the last mapped way is from the destination point.
   readonly gap: number;
+  readonly target: XY;
   // The line people walk, worked out when the walk is chosen.
   readonly trail: () => Trail;
 };
@@ -125,6 +126,8 @@ export class StreetReach {
     });
     const end = this.graph.nodes[best] ?? target,
       gap = Math.hypot(end[0] - target[0], end[1] - target[1]);
+    const streetEnd = line.length,
+      last = side.at(-1) ?? 0;
     if (gap <= beside && gap > short + 0.5) {
       const t = 1 - short / gap;
       line.push([end[0] + (target[0] - end[0]) * t, end[1] + (target[1] - end[1]) * t]);
@@ -138,7 +141,11 @@ export class StreetReach {
       climb: climbAlong(this.graph.world, line),
       steps,
       gap,
-      trail: () => this.graph.walkable(line, side),
+      target,
+      trail: () =>
+        last > 0 && streetEnd < line.length && streetEnd > 1
+          ? this.graph.arriving(line.slice(0, streetEnd), side.slice(0, streetEnd), target, short)
+          : this.graph.walkable(line, side),
     };
   }
 }
@@ -270,6 +277,30 @@ export class StreetGraph {
         p[1] < z1 &&
         (insideRing(p, ring) || ringClearance(p, ring) < clearance),
     );
+  }
+  // Ends a walk along a road on the pavement next to `target`, `short` metres before it, so
+  // nobody waits for the bus standing on the road.
+  arriving(line: readonly XY[], side: readonly number[], target: XY, short: number): Trail {
+    const end = line.at(-1) ?? target,
+      before = line.at(-2) ?? end,
+      length = Math.hypot(end[0] - before[0], end[1] - before[1]) || 1,
+      d: XY = [(end[0] - before[0]) / length, (end[1] - before[1]) / length],
+      kerb = side.at(-1) ?? 0,
+      // Metres to the right of the road's middle; people walk on the right-hand pavement.
+      off = (p: XY): number => (p[1] - end[1]) * d[0] - (p[0] - end[0]) * d[1],
+      // Some stops are mapped on the road itself; their signs stand at its edge.
+      aside = off(target),
+      push = Math.abs(aside) < kerb ? (aside < -0.5 ? -kerb : kerb) - aside : 0,
+      stand: XY = [target[0] - d[0] * short - d[1] * push, target[1] - d[1] * short + d[0] * push],
+      along = (p: XY): number => (p[0] - stand[0]) * d[0] + (p[1] - stand[1]) * d[1],
+      // The last steps of a trail turn in to its end point, the middle of the road.
+      points = this.walkable(line, side).points.slice(0, -4);
+    while (points.length > 2 && along(points.at(-1) ?? stand) > -1.5) points.pop();
+    if (points.length < 2) return new Trail([...line.slice(0, -1), stand]);
+    // A stop on the other side is reached straight across, not diagonally.
+    if (off(stand) < 0)
+      points.push([stand[0] - d[1] * (kerb - off(stand)), stand[1] + d[0] * (kerb - off(stand))]);
+    return new Trail(resample([...points, stand], 1.5));
   }
   // The line people actually walk: beside roads, corners rounded, pulled back from walls.
   walkable(line: readonly XY[], side: readonly number[]): Trail {

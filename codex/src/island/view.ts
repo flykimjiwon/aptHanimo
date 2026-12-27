@@ -11,6 +11,7 @@ import {
 } from "three";
 import { disposeGroup } from "../scene/materials";
 import type { SpatialWorld } from "../spatial/types";
+import type { Streets } from "../street/streetscape";
 import type { IslandActor } from "./actor";
 import { IslandAtmosphere } from "./atmosphere";
 import { islandBuilding } from "./buildings";
@@ -22,6 +23,7 @@ import { islandGarden } from "./garden";
 import { IslandInput } from "./input";
 import type { VillageKit } from "./kit";
 import { islandLand } from "./land";
+import { applyLevels } from "./levels";
 import type { IslandPalette } from "./palettes";
 import { buildingBase, buildingCenter, HEIGHT_SCALE, type IslandSite, XI_SITE } from "./site";
 import { islandTown, type TownRect } from "./town";
@@ -34,6 +36,8 @@ export type IslandViewOptions = {
   readonly kit?: VillageKit | null;
   // Year the complex was approved for use; decides which era its facades follow.
   readonly year?: number | null;
+  // Mapped shops and crossings; without them streets stay plain.
+  readonly streets?: Streets | null;
 };
 
 // Anything else that moves in the scene, such as passers-by.
@@ -61,6 +65,8 @@ export class IslandView {
   readonly site: IslandSite;
   private readonly kit: VillageKit | null;
   private readonly year: number | null;
+  private readonly streets: Streets | null;
+  private dressing: Group | null = null;
   beforeRender: (() => void) | null = null;
   crowd: IslandCrowd | null = null;
   following = false;
@@ -69,6 +75,8 @@ export class IslandView {
   private readonly labelCamera = new Matrix4();
   private readonly labelProjection = new Matrix4();
   private labelVisibility: boolean | null = null;
+  // Pixels per metre the scenery was last prepared for.
+  private scale = 0;
   get scenery(): Group {
     return this.land;
   }
@@ -96,6 +104,7 @@ export class IslandView {
     this.site = settings.site ?? XI_SITE;
     this.kit = settings.kit ?? null;
     this.year = settings.year ?? null;
+    this.streets = settings.streets ?? null;
     this.legacyWalker = !settings.walker;
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     this.renderer.setClearColor(0, 0);
@@ -157,7 +166,8 @@ export class IslandView {
   setPalette(palette: IslandPalette): void {
     const next = new Group();
     this.palette = palette;
-    this.town = islandTown(this.world, palette, this.site, this.reach);
+    this.town = islandTown(this.world, palette, this.site, this.reach, this.streets);
+    this.dressing = null;
     const garden = islandGarden(this.world, palette, this.site, this.kit);
     this.cutaway.trees(garden);
     this.cutTown(this.town);
@@ -170,6 +180,7 @@ export class IslandView {
     this.scene.remove(this.land);
     disposeIsland(this.land);
     this.land = next;
+    this.scale = 0;
     this.scene.add(next);
     this.atmosphere.setPalette(palette);
     this.render();
@@ -184,11 +195,23 @@ export class IslandView {
   setReach(reach: TownRect | null): void {
     if (!this.palette || !this.town || (!reach && !this.reach)) return;
     this.reach = reach;
-    const next = islandTown(this.world, this.palette, this.site, reach);
+    const next = islandTown(this.world, this.palette, this.site, reach, this.streets);
     this.cutTown(next);
     this.land.remove(this.town);
     disposeIsland(this.town);
     this.town = next;
+    this.scale = 0;
+    this.land.add(next);
+    this.render();
+  }
+  // Things that stand on the drawn ground, replaced whenever the ground is drawn again.
+  dress(next: Group): void {
+    if (this.dressing) {
+      this.land.remove(this.dressing);
+      disposeIsland(this.dressing);
+    }
+    this.dressing = next;
+    this.scale = 0;
     this.land.add(next);
     this.render();
   }
@@ -222,7 +245,12 @@ export class IslandView {
       const p = this.walker.position;
       this.rig.follow(new Vector3(p.x, p.y, p.z));
     }
-    const visible = this.rig.visibleMetres;
+    const visible = this.rig.visibleMetres,
+      scale = this.viewport.y / visible;
+    if (Math.abs(scale - this.scale) > 0.05) {
+      this.scale = scale;
+      applyLevels(this.land, scale);
+    }
     this.cutaway.aim(
       this.camera,
       this.following ? this.controls.target.clone().setY(this.controls.target.y + 0.9) : null,

@@ -8,11 +8,12 @@
     "build": "tsc --noEmit && vite build && bun scripts/compress.mjs",
     "start": "bun server.ts",
     "check": "tsc --noEmit",
-    "lint": "biome check src server.ts scripts/smoke-*.mjs scripts/community-moderate.ts scripts/build-world.ts scripts/build-transit.ts",
+    "lint": "biome check src server.ts scripts/smoke-*.mjs scripts/community-moderate.ts scripts/build-world.ts scripts/build-transit.ts scripts/build-street.ts scripts/overpass.ts",
     "smoke": "bun scripts/smoke-server.mjs",
     "community:moderate": "bun scripts/community-moderate.ts",
     "world:build": "bun scripts/build-world.ts",
-    "transit:build": "bun scripts/build-transit.ts --reuse"
+    "transit:build": "bun scripts/build-transit.ts --reuse",
+    "street:build": "bun scripts/build-street.ts --reuse"
   },
   "dependencies": {
     "ky": "^2.2.0",

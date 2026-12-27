@@ -16,6 +16,8 @@ import { StreetGraph } from "../people/streets";
 import { SurfaceIndex } from "../people/surface";
 import { NO_TRANSIT, type WorldTransit } from "../people/transit";
 import type { SpatialWorld, XY } from "../spatial/types";
+import { NO_STREET, type Street } from "../street/data";
+import { Streets, streetscape } from "../street/streetscape";
 import { buddyCompanion, peopleCompanion } from "./companion";
 import type { Pose, Preferences } from "./options";
 import { bindPicking } from "./picking";
@@ -45,6 +47,7 @@ export class VillageSession {
   private following = false;
   private readonly site: IslandSite;
   private readonly graph: StreetGraph;
+  private readonly streets: Streets;
   private surface: SurfaceIndex | null = null;
   private places: Group | null = null;
   private residents: Residents | null = null;
@@ -63,11 +66,14 @@ export class VillageSession {
     private readonly people: PeopleLibrary | null = null,
     private readonly transit: WorldTransit = NO_TRANSIT,
     year: number | null = null,
+    street: Street = NO_STREET,
+    private readonly streetKit: VillageKit | null = null,
   ) {
     const site = siteFor(world);
     this.site = site;
     this.preferences = preferences;
     this.graph = new StreetGraph(world);
+    this.streets = new Streets(world, street);
     this.rect = townRect(world, site);
     this.actor = new VillageWalker(world, site, preferences);
     this.actor.ground = (point) => this.surface?.heightAt(point) ?? null;
@@ -78,6 +84,7 @@ export class VillageSession {
         walker: this.actor,
         kit,
         year,
+        streets: this.streets,
       });
     } catch (error) {
       this.actor.dispose();
@@ -126,6 +133,7 @@ export class VillageSession {
     this.view.render();
   }
   setPalette(preferences: Preferences): void {
+    this.preferences = preferences;
     this.view.setPalette(PALETTES[preferences.theme]);
     this.redraw();
   }
@@ -143,6 +151,15 @@ export class VillageSession {
       (p) => this.drawn(p, 6),
     );
     this.view.scene.add(this.places);
+    this.view.dress(
+      streetscape(this.streets, this.streetKit, {
+        site: this.site.ring,
+        palette: PALETTES[this.preferences.theme],
+        heightAt: (p) => this.surface?.heightAt(p) ?? this.actor.navigation.heightAt(p),
+        drawn: (p) => this.drawn(p, 5),
+        stops: [...this.transit.bus, ...this.transit.subway].map((stop) => stop.position),
+      }),
+    );
     this.routeVersion = -1;
   }
   private drawn(p: XY, pad = 14): boolean {

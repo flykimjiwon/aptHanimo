@@ -29,12 +29,7 @@ import {
   type WorldQuality,
 } from "../src/worldgen/open-world";
 import { decodeRgbPng, elevationGrid, type TerrainTile, tileUrl } from "../src/worldgen/terrarium";
-import {
-  type WorldEntry,
-  worldEntrySchema,
-  worldIdSchema,
-  worldIndexSchema,
-} from "../src/worlds";
+import { type WorldEntry, worldEntrySchema, worldIdSchema, worldIndexSchema } from "../src/worlds";
 
 const ROOT = new URL("../", import.meta.url),
   RAW = new URL("research/spatial/raw/open/", ROOT),
@@ -68,7 +63,9 @@ const overpassSchema = z.object({
       lon: z.number().optional(),
       lat: z.number().optional(),
       geometry: z.array(point).optional(),
-      members: z.array(z.object({ role: z.string(), geometry: z.array(point).optional() })).optional(),
+      members: z
+        .array(z.object({ role: z.string(), geometry: z.array(point).optional() }))
+        .optional(),
       tags: z.record(z.string(), z.string()).optional(),
     }),
   ),
@@ -78,11 +75,23 @@ const catalogRow = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   district: z.string().min(1),
-  dong: z.string().nullable().transform((value) => value ?? ""),
+  dong: z
+    .string()
+    .nullable()
+    .transform((value) => value ?? ""),
   address: z.string().min(1),
-  households: z.number().nullable().transform((value) => value ?? 0),
-  buildings: z.number().nullable().transform((value) => value ?? 0),
-  approved: z.string().nullable().transform((value) => value ?? ""),
+  households: z
+    .number()
+    .nullable()
+    .transform((value) => value ?? 0),
+  buildings: z
+    .number()
+    .nullable()
+    .transform((value) => value ?? 0),
+  approved: z
+    .string()
+    .nullable()
+    .transform((value) => value ?? ""),
   longitude: z.coerce.number().min(124).max(132),
   latitude: z.coerce.number().min(33).max(39),
   url: z.string().url(),
@@ -111,7 +120,10 @@ const ledgerSchema = z.object({
   ),
   // Nearest named places for the three original worlds, measured like the generated ones.
   referencePlaces: z
-    .record(z.string(), z.object({ osmBase: z.string(), near: nearSchema, raw: z.array(rawRecord) }))
+    .record(
+      z.string(),
+      z.object({ osmBase: z.string(), near: nearSchema, raw: z.array(rawRecord) }),
+    )
     .default({}),
 });
 type Ledger = z.infer<typeof ledgerSchema>;
@@ -163,8 +175,7 @@ async function overpass(query: string): Promise<Uint8Array> {
           const stamp = Date.parse(overpassOf(bytes).osm3s?.timestamp_osm_base ?? "");
           if (Date.now() - stamp < 7 * 86_400_000) return bytes;
           last = new Error(`Overpass mirror is stale (${new URL(endpoint).host})`);
-        } else
-          last = new Error(`Overpass ${response.status}${response.ok ? " (error page)" : ""}`);
+        } else last = new Error(`Overpass ${response.status}${response.ok ? " (error page)" : ""}`);
       } catch (error) {
         if (!(error instanceof Error)) throw error;
         last = error;
@@ -178,7 +189,11 @@ const overpassOf = (bytes: Uint8Array): z.infer<typeof overpassSchema> =>
 const elementsOf = (bytes: Uint8Array): OsmElement[] => overpassOf(bytes).elements;
 
 type Outcome =
-  | { readonly status: "built" | "dry-run"; readonly entry: WorldEntry; readonly quality: WorldQuality }
+  | {
+      readonly status: "built" | "dry-run";
+      readonly entry: WorldEntry;
+      readonly quality: WorldQuality;
+    }
   | { readonly status: "skipped"; readonly name: string; readonly reasons: readonly string[] };
 
 async function build(row: CatalogRow, ledger: Ledger): Promise<Outcome> {
@@ -194,12 +209,23 @@ async function build(row: CatalogRow, ledger: Ledger): Promise<Outcome> {
     at = `${row.latitude},${row.longitude}`;
   const boundaryQuery = `[out:json][timeout:60];(way["landuse"="residential"](around:300,${at});relation["landuse"="residential"](around:300,${at}););out geom tags;`;
   const boundary = chooseBoundary(
-    elementsOf(await cached(`${id}-boundary.json`, "Overpass API: landuse=residential around the catalog coordinate", records, () => overpass(boundaryQuery))),
+    elementsOf(
+      await cached(
+        `${id}-boundary.json`,
+        "Overpass API: landuse=residential around the catalog coordinate",
+        records,
+        () => overpass(boundaryQuery),
+      ),
+    ),
     [row.longitude, row.latitude],
     row.name,
   );
   if (!boundary)
-    return { status: "skipped", name: row.name, reasons: ["OSM에 이 단지의 경계(landuse=residential)가 없음"] };
+    return {
+      status: "skipped",
+      name: row.name,
+      reasons: ["OSM에 이 단지의 경계(landuse=residential)가 없음"],
+    };
   const { origin, radius } = siteFrame(boundary.ring),
     latitudeSpan = radius / METRES_PER_LATITUDE_DEGREE,
     longitudeSpan = radius / (METRES_PER_LATITUDE_DEGREE * Math.cos((origin[1] * Math.PI) / 180)),
@@ -208,24 +234,38 @@ async function build(row: CatalogRow, ledger: Ledger): Promise<Outcome> {
   const areaQuery = `[out:json][timeout:120];(way["building"](${box});way["highway"](${box});nwr["amenity"="school"]["name"](${reach});nwr["shop"~"^(supermarket|mall)$"]["name"](${reach});nwr["leisure"~"^(park|garden|playground)$"]["name"](${reach});nwr["railway"="station"]["name"](${reach});nwr["public_transport"="station"]["name"](${reach}););out geom tags;`;
   if (!flag("reuse")) await pause(2_000);
   const area = overpassOf(
-      await cached(`${id}-area.json`, "Overpass API: buildings, highways and named places in the world square", records, () => overpass(areaQuery)),
+      await cached(
+        `${id}-area.json`,
+        "Overpass API: buildings, highways and named places in the world square",
+        records,
+        () => overpass(areaQuery),
+      ),
     ),
     elements: OsmElement[] = area.elements,
     osmBase = area.osm3s?.timestamp_osm_base ?? "unknown";
-  const grid = await elevationGrid(origin, radius, GRID, async (tileX, tileY): Promise<TerrainTile> => {
-    const file = `terrarium-z14-${tileX}-${tileY}.png`,
-      note = new URL(`${file}.source.txt`, RAW);
-    const bytes = await cached(file, tileUrl(tileX, tileY), records, async () => {
-      const response = await fetch(tileUrl(tileX, tileY), { signal: AbortSignal.timeout(30_000) });
-      if (!response.ok) throw new Error(`Terrain tile ${response.status}`);
-      // Record what the tile itself declares. A missing header stays "unknown" — it is not
-      // rewritten to a single assumed source.
-      await writeFile(note, response.headers.get("x-amz-meta-x-imagery-sources") ?? "unknown");
-      return new Uint8Array(await response.arrayBuffer());
-    });
-    const provenance = (await Bun.file(note).exists()) ? (await readFile(note, "utf8")).trim() : "unknown";
-    return { ...decodeRgbPng(bytes), provenance };
-  });
+  const grid = await elevationGrid(
+    origin,
+    radius,
+    GRID,
+    async (tileX, tileY): Promise<TerrainTile> => {
+      const file = `terrarium-z14-${tileX}-${tileY}.png`,
+        note = new URL(`${file}.source.txt`, RAW);
+      const bytes = await cached(file, tileUrl(tileX, tileY), records, async () => {
+        const response = await fetch(tileUrl(tileX, tileY), {
+          signal: AbortSignal.timeout(30_000),
+        });
+        if (!response.ok) throw new Error(`Terrain tile ${response.status}`);
+        // Record what the tile itself declares. A missing header stays "unknown" — it is not
+        // rewritten to a single assumed source.
+        await writeFile(note, response.headers.get("x-amz-meta-x-imagery-sources") ?? "unknown");
+        return new Uint8Array(await response.arrayBuffer());
+      });
+      const provenance = (await Bun.file(note).exists())
+        ? (await readFile(note, "utf8")).trim()
+        : "unknown";
+      return { ...decodeRgbPng(bytes), provenance };
+    },
+  );
   const spacing = ((radius * 2) / (GRID - 1)).toFixed(1);
   const draft = buildOpenWorld({
     id,
@@ -252,7 +292,8 @@ async function build(row: CatalogRow, ledger: Ledger): Promise<Outcome> {
     const parsed = parseSpatial(draft.world),
       site = siteFor(parsed),
       spawn = new IslandNavigation(parsed, site).nearestPassable(site.center, "walk", 120);
-    if (spawn) world = { ...parsed, spawn: [Number(spawn[0].toFixed(2)), Number(spawn[1].toFixed(2))] };
+    if (spawn)
+      world = { ...parsed, spawn: [Number(spawn[0].toFixed(2)), Number(spawn[1].toFixed(2))] };
     else reasons.push("단지 안에 걸을 수 있는 빈 공간을 찾지 못함");
   }
   if (!world || (reasons.length > 0 && !flag("force")))
@@ -300,7 +341,12 @@ async function referencePlaces(id: string, ledger: Ledger): Promise<void> {
     records: RawRecord[] = [];
   const query = `[out:json][timeout:60];(nwr["amenity"="school"]["name"](${reach});nwr["shop"~"^(supermarket|mall)$"]["name"](${reach});nwr["leisure"~"^(park|garden|playground)$"]["name"](${reach});nwr["railway"="station"]["name"](${reach});nwr["station"="subway"]["name"](${reach}););out geom tags;`;
   const answer = overpassOf(
-    await cached(`${id}-places.json`, "Overpass API: named places around the world origin", records, () => overpass(query)),
+    await cached(
+      `${id}-places.json`,
+      "Overpass API: named places around the world origin",
+      records,
+      () => overpass(query),
+    ),
   );
   ledger.referencePlaces[id] = {
     osmBase: answer.osm3s?.timestamp_osm_base ?? "unknown",
@@ -368,7 +414,9 @@ const built: WorldEntry[] = [];
 if (flag("reference-places"))
   for (const reference of REFERENCE) {
     await referencePlaces(reference.id, ledger);
-    console.info(`✓ ${reference.name}: 가까운 장소 ${JSON.stringify(ledger.referencePlaces[reference.id]?.near)}`);
+    console.info(
+      `✓ ${reference.name}: 가까운 장소 ${JSON.stringify(ledger.referencePlaces[reference.id]?.near)}`,
+    );
     if (!flag("reuse")) await pause(2_000);
   }
 else if (!flag("index")) {

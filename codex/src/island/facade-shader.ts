@@ -75,7 +75,7 @@ const SURFACE = `
     float exists = 0.0, panels = 2.0, deep = 0.24, x = u, id = 0.0, vent = 0.0, rail = 0.0, bar = 0.07;
     vec4 r = vec4(0.0);
     if (v > 0.0 && v < tall && layout_ > 0.5) {
-      if (foot > 1.5 && level < 0.5 && layout_ != 3.0) {
+      if (level < 0.5 && (foot > 2.5 || (foot > 1.5 && layout_ != 3.0))) {
         float n = max(1.0, floor(len / 4.4 + 0.5)), cw = len / n;
         id = floor(u / cw); x = u - id * cw;
         exists = 1.0; panels = 3.0; deep = 0.5;
@@ -161,7 +161,8 @@ const SURFACE = `
       float drawn = step(0.5, h) * step(across, 0.15 + 0.6 * h2) * step(vent, 0.5);
       vec3 cloth = mix(vec3(0.52, 0.49, 0.43), vec3(0.34, 0.36, 0.36), h2) * (0.92 + 0.08 * sin(q.x * 42.0) * fine);
       glass = mix(glass, cloth, drawn * 0.55 * (1.0 - fNight));
-      float on = fNight * step(h2, 0.4) * step(vent, 0.5);
+      // Shops on the map keep their lights on in the evening.
+      float on = fNight * step(h2, foot > 2.5 && level < 0.5 ? 1.0 : 0.4) * step(vent, 0.5);
       vec3 lamp = mix(vec3(1.0, 0.62, 0.28), vec3(1.0, 0.8, 0.52), h) * (0.42 + 0.4 * h3) * (1.0 - 0.35 * drawn);
       vec3 frame = fFrame;
       if (vent > 0.5 && h > 0.35) {

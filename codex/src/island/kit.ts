@@ -3,18 +3,26 @@ import {
   Color,
   Group,
   InstancedMesh,
+  type Material,
   type Matrix4,
   Mesh,
   MeshStandardMaterial,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { addDetail } from "./detail";
-import { softCrown } from "./foliage";
+import { farCrown, softCrown } from "./foliage";
+import { addFar, FAR, hideBelow, showBelow } from "./levels";
 import type { IslandPalette } from "./palettes";
 
 // Parts baked in Blender by art/blender/build_kit.py. Material names are palette slots.
 export const KIT_URL = "/models/village-kit.glb";
-type KitPiece = { readonly geometry: BufferGeometry; readonly slot: string };
+// Parked cars, signals and shopfront things, from art/blender/build_street.py.
+export const STREET_KIT_URL = "/models/street.glb";
+type KitPiece = {
+  readonly geometry: BufferGeometry;
+  readonly far: BufferGeometry | null;
+  readonly slot: string;
+};
 const LEAFY: ReadonlySet<string> = new Set(["tree", "leaf", "blossom"]);
 export type KitMaterials = ReadonlyMap<string, MeshStandardMaterial>;
 
@@ -74,16 +82,71 @@ export function kitMaterials(palette: IslandPalette): KitMaterials {
 
 // Instances are drawn in blocks of ground, so a close view skips everything out of sight.
 const BLOCK = 70;
-export function blocks(matrices: readonly Matrix4[]): Matrix4[][] {
-  const cells = new Map<string, Matrix4[]>();
-  for (const matrix of matrices) {
+export function blocks(matrices: readonly Matrix4[]): number[][] {
+  const cells = new Map<string, number[]>();
+  matrices.forEach((matrix, index) => {
     const key = `${Math.floor((matrix.elements[12] ?? 0) / BLOCK)}:${Math.floor((matrix.elements[14] ?? 0) / BLOCK)}`,
       cell = cells.get(key);
-    if (cell) cell.push(matrix);
-    else cells.set(key, [matrix]);
-  }
+    if (cell) cell.push(index);
+    else cells.set(key, [index]);
+  });
   return [...cells.values()];
 }
+type Scatter = {
+  readonly geometry: BufferGeometry;
+  readonly material: Material;
+  readonly matrices: readonly Matrix4[];
+  // A lighter shape, used below `below` pixels per metre.
+  readonly far?: BufferGeometry | undefined;
+  readonly below?: number | undefined;
+  // Left out altogether below this many pixels per metre.
+  readonly gone?: number | undefined;
+  readonly colors?: readonly Color[] | undefined;
+  readonly castShadow?: boolean;
+  readonly receiveShadow?: boolean;
+};
+// Many copies of one shape. Seen from close by they are split into blocks, so that the ones off
+// screen cost nothing; with the whole complex in view they are drawn together in one go.
+export function scatter(group: Group, item: Scatter): void {
+  const {
+      geometry,
+      material,
+      matrices,
+      far,
+      colors,
+      castShadow = true,
+      receiveShadow = true,
+    } = item,
+    add = (shape: BufferGeometry, entries: readonly number[]): InstancedMesh => {
+      const mesh = new InstancedMesh(shape, material, entries.length);
+      entries.forEach((entry, i) => {
+        const matrix = matrices[entry],
+          color = colors?.[entry];
+        if (matrix) mesh.setMatrixAt(i, matrix);
+        if (color) mesh.setColorAt(i, color);
+      });
+      mesh.castShadow = castShadow;
+      mesh.receiveShadow = receiveShadow;
+      group.add(mesh);
+      return mesh;
+    },
+    split = blocks(matrices);
+  for (const block of split) {
+    const mesh = add(geometry, block);
+    if (far) addFar(mesh, far, item.below);
+    hideBelow(mesh, item.gone ?? (split.length > 1 ? FAR : 0));
+  }
+  if (split.length > 1 && item.gone === undefined)
+    showBelow(
+      add(
+        far ?? geometry,
+        matrices.map((_, i) => i),
+      ),
+      FAR,
+    );
+}
+// A car is about 60 pixels long when its wheels and lights stop being worth drawing.
+const SIMPLE = 13;
 
 export class VillageKit {
   private readonly parts = new Map<string, KitPiece[]>();
@@ -91,11 +154,12 @@ export class VillageKit {
     for (const node of root.children) {
       const pieces: KitPiece[] = [];
       node.traverse((child) => {
-        if (child instanceof Mesh && !Array.isArray(child.material))
-          pieces.push({
-            geometry: LEAFY.has(child.material.name) ? softCrown(child.geometry) : child.geometry,
-            slot: child.material.name,
-          });
+        if (!(child instanceof Mesh) || Array.isArray(child.material)) return;
+        const slot: string = child.material.name;
+        if (LEAFY.has(slot)) {
+          const geometry = softCrown(child.geometry);
+          pieces.push({ geometry, far: farCrown(geometry), slot });
+        } else pieces.push({ geometry: child.geometry, far: null, slot });
       });
       if (pieces.length > 0) this.parts.set(node.name, pieces);
     }
@@ -104,39 +168,51 @@ export class VillageKit {
     return this.parts.has(name);
   }
   // One instanced mesh per material of the part. Geometry is cloned so island disposal stays local.
-  instances(name: string, matrices: readonly Matrix4[], materials: KitMaterials): Group {
+  // `colors` paints the slot named "paint", one colour per instance.
+  instances(
+    name: string,
+    matrices: readonly Matrix4[],
+    materials: KitMaterials,
+    colors: readonly Color[] = [],
+  ): Group {
     const group = new Group();
     group.name = `kit-${name}`;
-    const pieces = this.parts.get(name);
+    const pieces = this.parts.get(name),
+      simple = this.parts.get(`${name}_far`);
     if (!pieces || matrices.length === 0) return group;
     for (const piece of pieces) {
       const material = materials.get(piece.slot);
       if (!material) continue;
-      const geometry = piece.geometry.clone();
-      for (const block of blocks(matrices)) {
-        const mesh = new InstancedMesh(geometry, material, block.length);
-        block.forEach((matrix, index) => {
-          mesh.setMatrixAt(index, matrix);
-        });
-        mesh.castShadow = piece.slot !== "glass" && piece.slot !== "lamp";
-        mesh.receiveShadow = true;
-        group.add(mesh);
-      }
+      const light = simple?.find((other) => other.slot === piece.slot)?.geometry,
+        far = (piece.far ?? light)?.clone();
+      scatter(group, {
+        geometry: piece.geometry.clone(),
+        material,
+        matrices,
+        far,
+        below: simple ? SIMPLE : undefined,
+        gone: simple && !far ? SIMPLE : undefined,
+        colors: piece.slot === "paint" ? colors : undefined,
+        castShadow: piece.slot !== "glass" && piece.slot !== "lamp",
+      });
     }
     return group;
   }
 }
 
-let pending: Promise<VillageKit | null> | null = null;
+const pending = new Map<string, Promise<VillageKit | null>>();
 // Resolves to null when the model cannot be loaded; callers then draw the plain shapes.
-export function loadKit(): Promise<VillageKit | null> {
-  pending ??= new GLTFLoader()
-    .loadAsync(KIT_URL)
+export function loadKit(url = KIT_URL): Promise<VillageKit | null> {
+  const known = pending.get(url);
+  if (known) return known;
+  const next = new GLTFLoader()
+    .loadAsync(url)
     .then((gltf) => new VillageKit(gltf.scene))
     .catch((error: unknown) => {
       if (!(error instanceof Error)) throw error;
-      pending = null;
+      pending.delete(url);
       return null;
     });
-  return pending;
+  pending.set(url, next);
+  return next;
 }

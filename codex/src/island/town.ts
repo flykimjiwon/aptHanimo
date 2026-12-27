@@ -4,19 +4,21 @@ import {
   CylinderGeometry,
   Float32BufferAttribute,
   Group,
-  InstancedMesh,
   type Matrix4,
   Mesh,
   MeshStandardMaterial,
   Object3D,
 } from "three";
+import { pointSegmentDistance } from "../scene/segment-clearance";
 import type { SpatialWorld, XY } from "../spatial/types";
+import { RoadMap } from "../street/roads";
+import type { Streets } from "../street/streetscape";
 import { cutBody } from "./cutaway";
 import { addDetail, type DetailKind } from "./detail";
 import { FacadeBuilder, seedOf } from "./facade";
 import { neighbourStyle } from "./facade-style";
 import { streetCrown } from "./foliage";
-import { blocks } from "./kit";
+import { scatter } from "./kit";
 import type { IslandPalette } from "./palettes";
 import { HEIGHT_SCALE, type IslandSite, insideRing, islandHeight, ringClearance } from "./site";
 
@@ -151,49 +153,89 @@ function roadSegments(world: SpatialWorld, site: IslandSite, rect: TownRect): Se
   return out;
 }
 
-function roads(world: SpatialWorld, palette: IslandPalette, segments: readonly Segment[]): Group {
+function roads(
+  world: SpatialWorld,
+  palette: IslandPalette,
+  segments: readonly Segment[],
+  marked: boolean,
+): Group {
   const group = new Group();
   group.name = "town-roads";
   const walk: number[] = [],
     asphalt: number[] = [],
     marks: number[] = [];
-  const quad = (out: number[], s: Segment, half: number, lift: number, from = 0, to = 1) => {
+  // From `left` to `right` metres beside the middle line, over a part of the segment.
+  const strip = (
+    out: number[],
+    s: Segment,
+    left: number,
+    right: number,
+    lift: number,
+    from = 0,
+    to = 1,
+  ) => {
     const dx = s.b[0] - s.a[0],
       dz = s.b[1] - s.a[1],
       l = Math.hypot(dx, dz) || 1,
-      nx = (-dz / l) * half,
-      nz = (dx / l) * half,
+      nx = -dz / l,
+      nz = dx / l,
       // Slight overlap hides seams between consecutive pieces.
       e = from === 0 && to === 1 ? 0.6 / l : 0;
     const p: XY = [s.a[0] + dx * (from - e), s.a[1] + dz * (from - e)],
       q: XY = [s.a[0] + dx * (to + e), s.a[1] + dz * (to + e)];
     const y1 = islandHeight(world, p) - DROP + lift,
       y2 = islandHeight(world, q) - DROP + lift;
+    const at = (o: XY, side: number, y: number) => [o[0] + nx * side, y, o[1] + nz * side] as const;
     out.push(
-      p[0] + nx,
-      y1,
-      p[1] + nz,
-      p[0] - nx,
-      y1,
-      p[1] - nz,
-      q[0] + nx,
-      y2,
-      q[1] + nz,
-      q[0] + nx,
-      y2,
-      q[1] + nz,
-      p[0] - nx,
-      y1,
-      p[1] - nz,
-      q[0] - nx,
-      y2,
-      q[1] - nz,
+      ...at(p, right, y1),
+      ...at(p, left, y1),
+      ...at(q, right, y2),
+      ...at(q, right, y2),
+      ...at(p, left, y1),
+      ...at(q, left, y2),
     );
   };
+  // Pavement on one side. Where another road runs over it, only the uncovered parts are laid.
+  const PAVEMENT = 2.9,
+    map = new RoadMap(world);
+  const pavement = (s: Segment, side: 1 | -1) => {
+    const dx = s.b[0] - s.a[0],
+      dz = s.b[1] - s.a[1],
+      l = Math.hypot(dx, dz) || 1,
+      inner = s.width / 2,
+      paved = (t: number, off: number) =>
+        map.paved([
+          s.a[0] + dx * t - (dz / l) * off * side,
+          s.a[1] + dz * t + (dx / l) * off * side,
+        ]),
+      lay = (near: number, far: number, from: number, to: number) =>
+        side === 1
+          ? strip(walk, s, near, far, 0.22, from, to)
+          : strip(walk, s, -far, -near, 0.22, from, to);
+    const free = [0, 0.5, 1].every((t) => [0.2, 1.4, 2.8].every((off) => !paved(t, inner + off)));
+    if (free) {
+      lay(inner - 0.3, inner + PAVEMENT, 0, 1);
+      return;
+    }
+    const long = Math.max(1, Math.ceil(l)),
+      wide = 3;
+    for (let i = 0; i < long; i++)
+      for (let k = 0; k < wide; k++) {
+        const off = inner + (PAVEMENT * (k + 0.5)) / wide;
+        if (paved((i + 0.5) / long, off)) continue;
+        lay(
+          inner + (PAVEMENT * k) / wide - (k === 0 ? 0.3 : 0),
+          inner + (PAVEMENT * (k + 1)) / wide,
+          i / long,
+          (i + 1) / long,
+        );
+      }
+  };
   segments.forEach((s, i) => {
-    quad(walk, s, s.width / 2 + 2.9, 0.22);
-    quad(asphalt, s, s.width / 2, 0.29);
-    if (s.major && i % 2 === 0) quad(marks, s, 0.09, 0.32, 0.15, 0.7);
+    pavement(s, 1);
+    pavement(s, -1);
+    strip(asphalt, s, -s.width / 2, s.width / 2, 0.29);
+    if (marked && s.major && i % 2 === 0) strip(marks, s, -0.09, 0.09, 0.32, 0.15, 0.7);
   });
   const dark = mix(palette.rock, "#4c5257", palette.night ? 0.75 : 0.55);
   group.add(
@@ -212,12 +254,18 @@ function roads(world: SpatialWorld, palette: IslandPalette, segments: readonly S
       asphalt,
       detailed(new MeshStandardMaterial({ color: dark, roughness: 0.95, side: 2 }), "asphalt"),
     ),
-    mesh(marks, new MeshStandardMaterial({ color: "#f4efe2", roughness: 1, side: 2 })),
   );
+  if (marks.length > 0)
+    group.add(mesh(marks, new MeshStandardMaterial({ color: "#f4efe2", roughness: 1, side: 2 })));
   return group;
 }
 
-function neighbours(world: SpatialWorld, palette: IslandPalette, rect: TownRect): Group {
+function neighbours(
+  world: SpatialWorld,
+  palette: IslandPalette,
+  rect: TownRect,
+  streets: Streets | null,
+): Group {
   const builder = new FacadeBuilder();
   let count = 0;
   for (const b of world.buildings) {
@@ -239,6 +287,7 @@ function neighbours(world: SpatialWorld, palette: IslandPalette, rect: TownRect)
       name: "",
       // Every vertex knows its building, so one mesh can still be cut building by building.
       body: cutBody(b.ring, base),
+      signs: streets?.signs.get(b.id) ?? [],
     });
   }
   const group = builder.finish(palette, "town-buildings");
@@ -251,6 +300,7 @@ function streetTrees(
   palette: IslandPalette,
   site: IslandSite,
   segments: readonly Segment[],
+  streets: Streets | null,
 ): Group {
   const group = new Group();
   group.name = "town-trees";
@@ -260,8 +310,13 @@ function streetTrees(
       x: b.ring.reduce((s, p) => s + p[0], 0) / b.ring.length,
       z: b.ring.reduce((s, p) => s + p[1], 0) / b.ring.length,
     }));
+  // Shopfronts stay in view, and lanes too narrow for a planted strip get fewer trees.
+  const fronts = [...(streets?.signs.values() ?? [])]
+    .flat()
+    .filter((sign) => sign.floor === 0)
+    .map((sign) => sign.edge);
   segments.forEach((s, i) => {
-    if (i % 2) return;
+    if (i % (streets && s.width < 7 ? 4 : 2)) return;
     const dx = s.b[0] - s.a[0],
       dz = s.b[1] - s.a[1],
       l = Math.hypot(dx, dz) || 1,
@@ -270,6 +325,28 @@ function streetTrees(
     for (const side of [1, -1]) {
       const p: XY = [s.a[0] + (-dz / l) * off * side, s.a[1] + (dx / l) * off * side];
       if (insideRing(p, site.ring)) continue;
+      if (
+        fronts.some(
+          (edge) =>
+            Math.abs(edge.center[0] - p[0]) < edge.length / 2 + 7 &&
+            Math.abs(edge.center[1] - p[1]) < edge.length / 2 + 7 &&
+            pointSegmentDistance(p, edge.start, edge.end) < 7,
+        )
+      )
+        continue;
+      if (streets?.street.parking.some((lot) => insideRing(p, lot.ring))) continue;
+      // Nothing grows where people step onto a crossing.
+      if (
+        streets?.crossings.some((c) => {
+          const x = p[0] - c.center[0],
+            z = p[1] - c.center[1];
+          return (
+            Math.abs(x * c.road.along[0] + z * c.road.along[1]) < c.depth / 2 + 1.6 &&
+            Math.abs(x * c.road.right[0] + z * c.road.right[1]) < c.road.width / 2 + 3
+          );
+        })
+      )
+        continue;
       if (
         segments.some((o) => o !== s && Math.hypot(o.a[0] - p[0], o.a[1] - p[1]) < o.width / 2 + 1)
       )
@@ -305,20 +382,19 @@ function streetTrees(
     geometry: BufferGeometry,
     material: MeshStandardMaterial,
     matrices: readonly Matrix4[],
+    far?: BufferGeometry,
   ): void => {
-    for (const block of blocks(matrices)) {
-      const mesh = new InstancedMesh(geometry, material, block.length);
-      block.forEach((matrix, i) => {
-        mesh.setMatrixAt(i, matrix);
-      });
-      mesh.castShadow = true;
-      group.add(mesh);
-    }
+    scatter(group, { geometry, material, matrices, far, receiveShadow: false });
   };
   // Too thin to hide anyone, so the see-through effect leaves trunks whole.
   const bark = new MeshStandardMaterial({ color: mix(palette.soil, "#5b4636", 0.4), roughness: 1 });
   bark.userData.whole = true;
-  plant(new CylinderGeometry(0.1, 0.17, 5.4, 8), bark, trunks);
+  plant(
+    new CylinderGeometry(0.1, 0.17, 5.4, 8, 1, true),
+    bark,
+    trunks,
+    new CylinderGeometry(0.1, 0.17, 5.4, 3, 1, true),
+  );
   plant(
     streetCrown(),
     detailed(
@@ -326,6 +402,7 @@ function streetTrees(
       "leaves",
     ),
     crowns,
+    streetCrown(0),
   );
   group.userData.count = spots.length;
   return group;
@@ -336,14 +413,15 @@ export function islandTown(
   palette: IslandPalette,
   site: IslandSite,
   reach: TownRect | null = null,
+  streets: Streets | null = null,
 ): Group {
   const group = new Group();
   group.name = "town";
   const rect = townRect(world, site, reach),
     segments = roadSegments(world, site, rect),
-    houses = neighbours(world, palette, rect),
-    trees = streetTrees(world, palette, site, segments);
-  group.add(ground(world, palette, rect), roads(world, palette, segments), houses, trees);
+    houses = neighbours(world, palette, rect, streets),
+    trees = streetTrees(world, palette, site, segments, streets);
+  group.add(ground(world, palette, rect), roads(world, palette, segments, !streets), houses, trees);
   group.userData.neighbours = houses.userData.count;
   group.userData.roadSegments = segments.length;
   group.userData.streetTrees = trees.userData.count;

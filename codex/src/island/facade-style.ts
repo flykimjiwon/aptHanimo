@@ -15,7 +15,7 @@ export const LAYOUT = {
 } as const;
 export type Layout = (typeof LAYOUT)[keyof typeof LAYOUT];
 // What the lowest floors look like.
-export const FOOT = { none: 0, stone: 1, shops: 2 } as const;
+export const FOOT = { none: 0, stone: 1, shops: 2, open: 3 } as const;
 
 export type FacadeStyle = {
   readonly wall: Color;

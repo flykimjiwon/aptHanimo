@@ -1,12 +1,13 @@
 import "./village.css";
 import { markExplored } from "../community/journal";
-import { loadKit } from "../island/kit";
+import { loadKit, STREET_KIT_URL } from "../island/kit";
 import { PALETTES } from "../island/palettes";
 import { loadPeople, type PeopleLibrary } from "../people/models";
 import { PARTIES, PASSERS, partySchema } from "../people/parties";
 import { loadTransit } from "../people/transit";
 import { loadSpatial } from "../spatial/load";
 import type { SpatialWorld } from "../spatial/types";
+import { loadStreet } from "../street/data";
 import { loadWorldIndex, REFERENCE_WORLD_IDS, type WorldEntry, worldFacts } from "../worlds";
 import { bindNeighborhood } from "./neighborhood";
 import { poseSchema, preferenceSchema, preferenceUrl, readPreferences } from "./options";
@@ -120,7 +121,7 @@ function approvedYear(id: string): number | null {
 }
 // Blender-made parts dress the measured outlines; none of them is survey data.
 const STAGING =
-  " 외벽 색·창·발코니·현관·옥탑 모양은 준공 연도와 건물 용도에 맞춰 고른 연출이고, 나무·가로등·벤치·놀이터·정자 위치도 실제를 조사한 것이 아니에요.";
+  " 외벽 색·창·발코니·현관·옥탑 모양은 준공 연도와 건물 용도에 맞춰 고른 연출이고, 나무·가로등·벤치·놀이터·정자 위치도 실제를 조사한 것이 아니에요. 횡단보도·신호등·가게 종류는 지도에 등록된 것만 그려서 빠진 곳이 있을 수 있고, 간판 모양과 층·주차된 차·차선은 연출이에요.";
 function describeSources(world: SpatialWorld): void {
   const entry = entries.find((candidate) => candidate.id === world.id),
     basis = element("#v-basis", HTMLElement),
@@ -129,13 +130,13 @@ function describeSources(world: SpatialWorld): void {
   if (world.site) {
     basis.textContent = `단지 경계와 ${cores}개 동 윤곽은 OpenStreetMap 자료를 그대로 썼어요. 현장이나 위성 화면과 대조하지 않았고${entry && entry.buildings > 0 ? `, 서울시 기록의 동 수는 ${entry.buildings}개예요` : ""}. 층수 자료가 없는 건물은 3층 높이로 그렸어요.${STAGING}`;
     credit.textContent =
-      "단지 경계·건물·길 © OpenStreetMap contributors / ODbL 1.0 · 단지 정보: 서울특별시 공동주택 아파트 정보(공공누리 1유형) · 지형 Mapzen/Tilezen Terrarium";
+      "단지 경계·건물·길·횡단보도·가게 © OpenStreetMap contributors / ODbL 1.0 · 단지 정보: 서울특별시 공동주택 아파트 정보(공공누리 1유형) · 지형 Mapzen/Tilezen Terrarium";
   } else {
     // The model follows the map; where the Seoul record counts buildings differently, say so.
     basis.textContent = `단지 윤곽과 동 배치는 기존 지도 자료를 사용해요. 왕십리자이는 2026년 10월 12일 위성 화면과 대조했어요. 다른 두 단지는 이번에 위성 화면을 새로 대조하지 않았어요.${entry && entry.buildings > 0 && entry.buildings !== cores ? ` 모형은 ${cores}개 동이고 서울시 기록의 동 수는 ${entry.buildings}개예요.` : ""}`;
     basis.textContent += STAGING;
     credit.textContent =
-      "단지 지도: 호갱노노 · 단지 정보: 서울특별시 공동주택 아파트 정보(공공누리 1유형) · 길 © OpenStreetMap contributors / ODbL 1.0 · 지형 Mapzen/Tilezen Terrarium";
+      "단지 지도: 호갱노노 · 단지 정보: 서울특별시 공동주택 아파트 정보(공공누리 1유형) · 길·횡단보도·가게 © OpenStreetMap contributors / ODbL 1.0 · 지형 Mapzen/Tilezen Terrarium";
   }
 }
 // People are an addition: when their models fail to load, the small friend walks instead.
@@ -177,14 +178,25 @@ async function openComplex(): Promise<void> {
   loading.innerHTML = "<strong>동네를 펼치고 있어요.</strong><p>건물과 길을 준비하고 있어요.</p>";
   sync();
   try {
-    const [world, kit, transit, people] = await Promise.all([
+    const [world, kit, transit, people, street, streetKit] = await Promise.all([
       loadSpatial(preferences.complex),
       loadKit(),
       loadTransit(preferences.complex),
       loadParty(),
+      loadStreet(preferences.complex),
+      loadKit(STREET_KIT_URL),
     ]);
     if (current !== revision || signal.aborted) return;
-    session = new VillageSession(world, preferences, kit, people, transit, approvedYear(world.id));
+    session = new VillageSession(
+      world,
+      preferences,
+      kit,
+      people,
+      transit,
+      approvedYear(world.id),
+      street,
+      streetKit,
+    );
     refreshNeighborhood();
     refreshWalks();
     void populate(session);

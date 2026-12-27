@@ -6,12 +6,11 @@ import {
   MeshStandardMaterial,
   Object3D,
 } from "three";
-import { Builder, MaterialPalette } from "../scene/materials";
 import { pointSegmentDistance } from "../scene/segment-clearance";
 import type { SpatialWorld, XY } from "../spatial/types";
-import { detailGroup } from "./detail";
 import { kitMaterials, type VillageKit } from "./kit";
 import type { IslandPalette } from "./palettes";
+import { gardenPaths, PathIndex } from "./paths";
 import {
   type IslandSite,
   insideRing,
@@ -28,38 +27,27 @@ export function islandGarden(
   kit: VillageKit | null = null,
 ): Group {
   const group = new Group(),
-    builder = new Builder(new MaterialPalette()),
-    segments = islandPaths(world, site);
+    segments = islandPaths(world, site),
+    paths = new PathIndex(segments);
   const core = world.buildings.filter((b) => b.kind === "core");
-  for (const segment of segments) {
-    const a = segment.from,
-      b = segment.to;
-    const y1 = islandHeight(world, a),
-      y2 = islandHeight(world, b);
-    builder.beam([a[0], y1 + 0.2, a[1]], [b[0], y2 + 0.2, b[1]], segment.width + 1.3, palette.edge);
-    builder.beam([a[0], y1 + 0.32, a[1]], [b[0], y2 + 0.32, b[1]], segment.width, palette.path);
-  }
-  // A round joint closes the wedge where two pieces meet at an angle; straight runs need none.
-  const joints = new Map<
-    string,
-    { readonly p: XY; readonly width: number; readonly yaw: number }
-  >();
-  for (const { from, to, width } of segments)
-    for (const p of [from, to]) {
-      const key = `${p[0].toFixed(1)}:${p[1].toFixed(1)}`,
-        yaw = Math.atan2(to[0] - from[0], to[1] - from[1]),
-        met = joints.get(key);
-      if (!met) joints.set(key, { p, width, yaw });
-      else if (Math.abs(Math.sin(yaw - met.yaw)) > 0.2)
-        builder.cylinder(
-          [p[0], islandHeight(world, p) + 0.325, p[1]],
-          [Math.min(width, met.width) / 2, Math.min(width, met.width) / 2, 0.2],
-          palette.path,
-        );
-    }
-  const paths = builder.finish("island-source-paths");
-  detailGroup(paths, "paving");
-  group.add(paths);
+  // Shops, schools and other buildings inside the complex keep plants out as well.
+  const boxes = world.buildings.map(({ ring }) => ({
+    ring,
+    minX: Math.min(...ring.map((p) => p[0])),
+    maxX: Math.max(...ring.map((p) => p[0])),
+    minZ: Math.min(...ring.map((p) => p[1])),
+    maxZ: Math.max(...ring.map((p) => p[1])),
+  }));
+  const built = (p: XY, clearance: number): boolean =>
+    boxes.some(
+      (b) =>
+        p[0] > b.minX - clearance &&
+        p[0] < b.maxX + clearance &&
+        p[1] > b.minZ - clearance &&
+        p[1] < b.maxZ + clearance &&
+        (insideRing(p, b.ring) || ringClearance(p, b.ring) < clearance),
+    );
+  group.add(gardenPaths(world, palette, segments));
   const trees: { readonly p: XY; readonly scale: number }[] = [];
   const random = (x: number, z: number): number => {
     const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
@@ -71,14 +59,15 @@ export function islandGarden(
       if (!insideRing(p, site.ring) || ringClearance(p, site.ring) < 4.5 || random(x + 1, z) < 0.32)
         continue;
       if (Math.hypot(p[0] - site.spawn[0], p[1] - site.spawn[1]) < 12) continue;
-      if (core.some((b) => insideRing(p, b.ring) || ringClearance(p, b.ring) < 4.5)) continue;
-      if (segments.some((s) => pointSegmentDistance(p, s.from, s.to) < s.width / 2 + 2.5)) continue;
+      if (built(p, 4.5)) continue;
+      if (paths.around(p).some((s) => pointSegmentDistance(p, s.from, s.to) < s.width / 2 + 2.5))
+        continue;
       trees.push({ p, scale: 0.65 + random(x, z) * 0.5 });
     }
   group.userData.treeCount = trees.length;
   group.userData.pathSegments = segments.length;
   if (kit) {
-    dressGarden(group, world, palette, site, kit, trees, segments, core, random);
+    dressGarden(group, world, palette, site, kit, trees, segments, paths, core, built, random);
     return group;
   }
   const trunk = new InstancedMesh(
@@ -130,7 +119,9 @@ function dressGarden(
   kit: VillageKit,
   trees: readonly Spot[],
   segments: ReturnType<typeof islandPaths>,
+  paths: PathIndex,
   core: SpatialWorld["buildings"],
+  built: (p: XY, clearance: number) => boolean,
   random: (x: number, z: number) => number,
 ): void {
   const materials = kitMaterials(palette);
@@ -144,15 +135,16 @@ function dressGarden(
   };
   const gap = (p: XY): number =>
     Math.min(Number.POSITIVE_INFINITY, ...core.map((b) => ringClearance(p, b.ring)));
+  // Exact near a path; anything further than the lookup reaches counts as twelve metres.
   const road = (p: XY): number =>
     Math.min(
-      Number.POSITIVE_INFINITY,
-      ...segments.map((s) => pointSegmentDistance(p, s.from, s.to) - s.width / 2),
+      12,
+      ...paths.around(p).map((s) => pointSegmentDistance(p, s.from, s.to) - s.width / 2),
     );
   const free = (p: XY, edge: number, wall: number): boolean =>
     insideRing(p, site.ring) &&
     ringClearance(p, site.ring) > edge &&
-    !core.some((b) => insideRing(p, b.ring)) &&
+    !built(p, wall) &&
     gap(p) > wall;
   // Two open lawns for the playground and the pavilion, farthest from walls first.
   const lawns: { readonly p: XY; readonly room: number }[] = [];

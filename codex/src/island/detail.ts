@@ -1,4 +1,4 @@
-import { type Group, Mesh, MeshStandardMaterial } from "three";
+import type { MeshStandardMaterial } from "three";
 
 // Close-up surface detail computed in the shader from world position: no image files, no
 // repeats, and it fades out before it gets smaller than a pixel. It is staging, like the trees.
@@ -76,10 +76,4 @@ export function addDetail(material: MeshStandardMaterial, kind: DetailKind): voi
       );
   };
   material.customProgramCacheKey = () => `detail-${kind}`;
-}
-export function detailGroup(root: Group, kind: DetailKind): void {
-  root.traverse((object) => {
-    if (object instanceof Mesh && object.material instanceof MeshStandardMaterial)
-      addDetail(object.material, kind);
-  });
 }

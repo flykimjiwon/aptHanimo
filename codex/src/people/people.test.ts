@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { IslandNavigation } from "../island/site";
 import { parseSpatial } from "../spatial/load";
+import { RoadMap } from "../street/roads";
 import { siteFor } from "../village/sites";
 import { destinations, streetStarts } from "./destinations";
 import { manifestSchema } from "./models";
@@ -114,4 +115,20 @@ test("a stroller avoids stairs whenever another way exists", async () => {
       if (same) expect(item.walk.steps).toBeLessThanOrEqual(same.walk.steps);
     }
   }
+});
+test("people wait for the bus on the pavement, next to the stop", async () => {
+  let checked = 0;
+  for (const id of ["xi", "cherbo", "haiver", "a10023348"]) {
+    const { world, list } = await visit(id),
+      roads = new RoadMap(world);
+    for (const { kind, walk } of list) {
+      if (kind !== "bus" || walk.gap > 15) continue;
+      const position = walk.target;
+      const end = walk.trail().points.at(-1) ?? [0, 0];
+      expect(Math.hypot(end[0] - position[0], end[1] - position[1])).toBeLessThan(13);
+      checked++;
+      expect(`${id} ${roads.edge(end) > 0.4}`).toBe(`${id} true`);
+    }
+  }
+  expect(checked).toBeGreaterThan(3);
 });
