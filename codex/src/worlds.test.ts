@@ -18,7 +18,13 @@ const worlds = await Promise.all(
     world: parseSpatial(await Bun.file(`public/worlds/${entry.id}.json`).json()),
   })),
 );
-const prefs: Preferences = { complex: "xi", theme: "garden", buddy: "round", species: "cat" };
+const prefs: Preferences = {
+  complex: "xi",
+  theme: "garden",
+  walkers: "buddy",
+  buddy: "round",
+  species: "cat",
+};
 
 test("the index lists the three reference worlds first and every id once", () => {
   const ids = index.worlds.map((world) => world.id);

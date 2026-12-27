@@ -1,6 +1,7 @@
 @import "./controls.css";
 @import "./stage.css";
 @import "./mobile.css";
+@import "./walks.css";
 :root {
   font-family: "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
   font-synthesis: none;

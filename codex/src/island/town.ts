@@ -5,8 +5,8 @@ import {
   CylinderGeometry,
   Float32BufferAttribute,
   Group,
-  IcosahedronGeometry,
   InstancedMesh,
+  type Matrix4,
   Mesh,
   MeshStandardMaterial,
   Object3D,
@@ -14,6 +14,10 @@ import {
   SRGBColorSpace,
 } from "three";
 import type { SpatialWorld, XY } from "../spatial/types";
+import { cutBody } from "./cutaway";
+import { addDetail, type DetailKind } from "./detail";
+import { streetCrown } from "./foliage";
+import { blocks } from "./kit";
 import type { IslandPalette } from "./palettes";
 import { HEIGHT_SCALE, type IslandSite, insideRing, islandHeight, ringClearance } from "./site";
 
@@ -27,13 +31,26 @@ const FLOOR = 3.1,
 
 export type TownRect = { minX: number; maxX: number; minZ: number; maxZ: number };
 
-export function townRect(world: SpatialWorld, site: IslandSite): TownRect {
-  return {
+export function townRect(
+  world: SpatialWorld,
+  site: IslandSite,
+  reach: TownRect | null = null,
+): TownRect {
+  const near = {
     minX: Math.max(world.bounds.minX, site.bounds.minX - TOWN_MARGIN),
     maxX: Math.min(world.bounds.maxX, site.bounds.maxX + TOWN_MARGIN),
     minZ: Math.max(world.bounds.minZ, site.bounds.minZ - TOWN_MARGIN),
     maxZ: Math.min(world.bounds.maxZ, site.bounds.maxZ + TOWN_MARGIN),
   };
+  // A walk to the station unfolds more of the measured town, never past the map data.
+  return reach
+    ? {
+        minX: Math.max(world.bounds.minX, Math.min(near.minX, reach.minX)),
+        maxX: Math.min(world.bounds.maxX, Math.max(near.maxX, reach.maxX)),
+        minZ: Math.max(world.bounds.minZ, Math.min(near.minZ, reach.minZ)),
+        maxZ: Math.min(world.bounds.maxZ, Math.max(near.maxZ, reach.maxZ)),
+      }
+    : near;
 }
 const within = (p: XY, r: TownRect, pad = 0): boolean =>
   p[0] >= r.minX + pad && p[0] <= r.maxX - pad && p[1] >= r.minZ + pad && p[1] <= r.maxZ - pad;
@@ -41,10 +58,20 @@ const within = (p: XY, r: TownRect, pad = 0): boolean =>
 function mix(a: string, b: string, t: number): Color {
   return new Color(a).lerp(new Color(b), t);
 }
-function mesh(positions: number[], material: MeshStandardMaterial, uvs?: number[]): Mesh {
+function detailed(material: MeshStandardMaterial, kind: DetailKind): MeshStandardMaterial {
+  addDetail(material, kind);
+  return material;
+}
+function mesh(
+  positions: number[],
+  material: MeshStandardMaterial,
+  uvs?: number[],
+  bodies?: number[],
+): Mesh {
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
   if (uvs) geometry.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+  if (bodies) geometry.setAttribute("cutBody", new Float32BufferAttribute(bodies, 4));
   geometry.computeVertexNormals();
   const out = new Mesh(geometry, material);
   out.receiveShadow = true;
@@ -75,8 +102,9 @@ function facadeTexture(wall: Color, glass: Color, night: boolean): CanvasTexture
 }
 
 function ground(world: SpatialWorld, palette: IslandPalette, rect: TownRect): Mesh {
+  // Fine enough to follow the elevation grid, so slopes never rise through the roads.
   const positions: number[] = [],
-    step = 24;
+    step = 8;
   const nx = Math.ceil((rect.maxX - rect.minX) / step),
     nz = Math.ceil((rect.maxZ - rect.minZ) / step);
   const at = (i: number, j: number): [number, number, number] => {
@@ -119,7 +147,10 @@ function ground(world: SpatialWorld, palette: IslandPalette, rect: TownRect): Me
   }
   const out = mesh(
     positions,
-    new MeshStandardMaterial({ color: mix(palette.grass, palette.edge, 0.62), roughness: 1 }),
+    detailed(
+      new MeshStandardMaterial({ color: mix(palette.grass, palette.edge, 0.62), roughness: 1 }),
+      "grass",
+    ),
   );
   out.name = "town-ground";
   return out;
@@ -190,17 +221,27 @@ function roads(world: SpatialWorld, palette: IslandPalette, segments: readonly S
     );
   };
   segments.forEach((s, i) => {
-    quad(walk, s, s.width / 2 + 2.6, 0.1);
-    quad(asphalt, s, s.width / 2, 0.2);
-    if (s.major && i % 2 === 0) quad(marks, s, 0.14, 0.26, 0.15, 0.7);
+    quad(walk, s, s.width / 2 + 2.9, 0.22);
+    quad(asphalt, s, s.width / 2, 0.29);
+    if (s.major && i % 2 === 0) quad(marks, s, 0.09, 0.32, 0.15, 0.7);
   });
   const dark = mix(palette.rock, "#4c5257", palette.night ? 0.75 : 0.55);
   group.add(
     mesh(
       walk,
-      new MeshStandardMaterial({ color: mix(palette.path, "#ffffff", 0.2), roughness: 1, side: 2 }),
+      detailed(
+        new MeshStandardMaterial({
+          color: mix(palette.path, "#ffffff", 0.2),
+          roughness: 1,
+          side: 2,
+        }),
+        "paving",
+      ),
     ),
-    mesh(asphalt, new MeshStandardMaterial({ color: dark, roughness: 0.95, side: 2 })),
+    mesh(
+      asphalt,
+      detailed(new MeshStandardMaterial({ color: dark, roughness: 0.95, side: 2 }), "asphalt"),
+    ),
     mesh(marks, new MeshStandardMaterial({ color: "#f4efe2", roughness: 1, side: 2 })),
   );
   return group;
@@ -217,6 +258,9 @@ function neighbours(world: SpatialWorld, palette: IslandPalette, rect: TownRect)
   ];
   const walls: number[][] = tints.map(() => []),
     uvs: number[][] = tints.map(() => []),
+    bodies: number[][] = tints.map(() => []),
+    roofBodies: number[] = [],
+    capBodies: number[] = [],
     roofs: number[] = [],
     caps: number[] = [];
   let count = 0;
@@ -226,6 +270,11 @@ function neighbours(world: SpatialWorld, palette: IslandPalette, rect: TownRect)
       cz = b.ring.reduce((s, p) => s + p[1], 0) / b.ring.length;
     if (!within([cx, cz], rect, 6) || !b.ring.every((p) => within(p, rect, 1))) continue;
     count++;
+    const body = cutBody(b.ring, Math.max(...b.ring.map((p) => islandHeight(world, p))) - DROP);
+    // Every vertex knows its building, so one mesh can still be cut building by building.
+    const tag = (list: number[], positions: readonly number[]): void => {
+      while (list.length / 4 < positions.length / 3) list.push(...body);
+    };
     const base = Math.min(...b.ring.map((p) => islandHeight(world, p))) - DROP,
       top = Math.max(...b.ring.map((p) => islandHeight(world, p))) - DROP + b.height * HEIGHT_SCALE,
       tint = Math.abs(Math.round(cx * 3 + cz * 7)) % tints.length,
@@ -265,6 +314,7 @@ function neighbours(world: SpatialWorld, palette: IslandPalette, rect: TownRect)
       );
       uv.push(0, 0, u, 0, u, v, 0, 0, u, v, 0, v);
     });
+    tag(bodies[tint] ?? [], w);
     // Fan roofs are exact for convex footprints and close enough for the small neighbours.
     const first = ring[0];
     if (!first) continue;
@@ -274,6 +324,7 @@ function neighbours(world: SpatialWorld, palette: IslandPalette, rect: TownRect)
       if (!p || !q) continue;
       roofs.push(first[0], top, first[1], p[0], top, p[1], q[0], top, q[1]);
     }
+    tag(roofBodies, roofs);
     // A parapet-height rooftop box gives every neighbour a skyline silhouette.
     if (b.height > 9) {
       const s = 1.6,
@@ -370,6 +421,7 @@ function neighbours(world: SpatialWorld, palette: IslandPalette, rect: TownRect)
         y,
         cz + s,
       );
+      tag(capBodies, caps);
     }
   }
   const glass = mix(palette.glass, "#ffffff", 0.12);
@@ -379,7 +431,7 @@ function neighbours(world: SpatialWorld, palette: IslandPalette, rect: TownRect)
       roughness: 0.9,
       side: 2,
     });
-    const m = mesh(walls[i] ?? [], material, uvs[i] ?? []);
+    const m = mesh(walls[i] ?? [], material, uvs[i] ?? [], bodies[i] ?? []);
     m.castShadow = true;
     group.add(m);
   });
@@ -390,6 +442,8 @@ function neighbours(world: SpatialWorld, palette: IslandPalette, rect: TownRect)
       roughness: 0.9,
       side: 2,
     }),
+    undefined,
+    roofBodies,
   );
   roof.castShadow = true;
   group.add(
@@ -401,6 +455,8 @@ function neighbours(world: SpatialWorld, palette: IslandPalette, rect: TownRect)
         roughness: 1,
         side: 2,
       }),
+      undefined,
+      capBodies,
     ),
   );
   group.userData.count = count;
@@ -426,7 +482,8 @@ function streetTrees(
     const dx = s.b[0] - s.a[0],
       dz = s.b[1] - s.a[1],
       l = Math.hypot(dx, dz) || 1,
-      off = s.width / 2 + 1.5;
+      // In a strip at the kerb; people walk on the outer side of it.
+      off = s.width / 2 + 0.6;
     for (const side of [1, -1]) {
       const p: XY = [s.a[0] + (-dz / l) * off * side, s.a[1] + (dx / l) * off * side];
       if (insideRing(p, site.ring)) continue;
@@ -445,39 +502,61 @@ function streetTrees(
       spots.push(p);
     }
   });
-  const trunk = new InstancedMesh(
-      new CylinderGeometry(0.22, 0.32, 3.2, 6),
-      new MeshStandardMaterial({ color: mix(palette.soil, "#5b4636", 0.4), roughness: 1 }),
-      spots.length,
-    ),
-    crown = new InstancedMesh(
-      new IcosahedronGeometry(1, 2),
-      new MeshStandardMaterial({ color: mix(palette.tree, palette.leaf, 0.4), roughness: 1 }),
-      spots.length,
-    );
-  const o = new Object3D();
-  spots.forEach((p, i) => {
+  const trunks: Matrix4[] = [],
+    crowns: Matrix4[] = [],
+    o = new Object3D();
+  for (const p of spots) {
     const y = islandHeight(world, p) - DROP,
       k = 0.85 + (Math.abs(Math.sin(p[0] * 12.9 + p[1] * 78.2)) % 1) * 0.4;
-    o.position.set(p[0], y + 1.6, p[1]);
+    o.position.set(p[0], y + 2.7, p[1]);
+    o.rotation.y = p[0] * 7 + p[1] * 13;
     o.scale.set(1, 1, 1);
     o.updateMatrix();
-    trunk.setMatrixAt(i, o.matrix);
-    o.position.y = y + 4.4 * k;
-    o.scale.set(2.3 * k, 2.6 * k, 2.3 * k);
+    trunks.push(o.matrix.clone());
+    o.position.y = y + 5.1 * k + 0.4;
+    o.scale.set(1.75 * k, 2.1 * k, 1.75 * k);
     o.updateMatrix();
-    crown.setMatrixAt(i, o.matrix);
-  });
-  trunk.castShadow = crown.castShadow = true;
-  group.add(trunk, crown);
+    crowns.push(o.matrix.clone());
+  }
+  const plant = (
+    geometry: BufferGeometry,
+    material: MeshStandardMaterial,
+    matrices: readonly Matrix4[],
+  ): void => {
+    for (const block of blocks(matrices)) {
+      const mesh = new InstancedMesh(geometry, material, block.length);
+      block.forEach((matrix, i) => {
+        mesh.setMatrixAt(i, matrix);
+      });
+      mesh.castShadow = true;
+      group.add(mesh);
+    }
+  };
+  // Too thin to hide anyone, so the see-through effect leaves trunks whole.
+  const bark = new MeshStandardMaterial({ color: mix(palette.soil, "#5b4636", 0.4), roughness: 1 });
+  bark.userData.whole = true;
+  plant(new CylinderGeometry(0.1, 0.17, 5.4, 8), bark, trunks);
+  plant(
+    streetCrown(),
+    detailed(
+      new MeshStandardMaterial({ color: mix(palette.tree, palette.leaf, 0.4), roughness: 1 }),
+      "leaves",
+    ),
+    crowns,
+  );
   group.userData.count = spots.length;
   return group;
 }
 
-export function islandTown(world: SpatialWorld, palette: IslandPalette, site: IslandSite): Group {
+export function islandTown(
+  world: SpatialWorld,
+  palette: IslandPalette,
+  site: IslandSite,
+  reach: TownRect | null = null,
+): Group {
   const group = new Group();
   group.name = "town";
-  const rect = townRect(world, site),
+  const rect = townRect(world, site, reach),
     segments = roadSegments(world, site, rect),
     houses = neighbours(world, palette, rect),
     trees = streetTrees(world, palette, site, segments);

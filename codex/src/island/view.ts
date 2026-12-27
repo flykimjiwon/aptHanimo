@@ -15,6 +15,7 @@ import type { IslandActor } from "./actor";
 import { IslandAtmosphere } from "./atmosphere";
 import { islandBuilding } from "./buildings";
 import { IslandCamera } from "./camera";
+import { Cutaway, cutBody } from "./cutaway";
 import { disposeIsland } from "./dispose";
 import { IslandFrames } from "./frames";
 import { islandGarden } from "./garden";
@@ -23,7 +24,7 @@ import type { VillageKit } from "./kit";
 import { islandLand } from "./land";
 import type { IslandPalette } from "./palettes";
 import { buildingBase, buildingCenter, HEIGHT_SCALE, type IslandSite, XI_SITE } from "./site";
-import { islandTown } from "./town";
+import { islandTown, type TownRect } from "./town";
 import { IslandWalk } from "./walk";
 
 export type IslandViewOptions = {
@@ -31,6 +32,12 @@ export type IslandViewOptions = {
   readonly site?: IslandSite;
   readonly walker?: IslandActor;
   readonly kit?: VillageKit | null;
+};
+
+// Anything else that moves in the scene, such as passers-by.
+export type IslandCrowd = {
+  animated(reduced: boolean): boolean;
+  update(delta: number, reduced: boolean): void;
 };
 
 export class IslandView {
@@ -52,6 +59,7 @@ export class IslandView {
   readonly site: IslandSite;
   private readonly kit: VillageKit | null;
   beforeRender: (() => void) | null = null;
+  crowd: IslandCrowd | null = null;
   following = false;
   labelsVisible = true;
   readonly viewport = new Vector2();
@@ -64,6 +72,10 @@ export class IslandView {
   private readonly legacyWalker: boolean;
   readonly labels = new Map<string, HTMLButtonElement>();
   private land = new Group();
+  private town: Group | null = null;
+  private palette: IslandPalette | null = null;
+  private reach: TownRect | null = null;
+  private readonly cutaway = new Cutaway();
   private readonly atmosphere: IslandAtmosphere;
   private readonly resize: ResizeObserver;
   private readonly frames: IslandFrames;
@@ -95,11 +107,14 @@ export class IslandView {
     host.append(this.renderer.domElement);
     this.frames = new IslandFrames({
       animated: () =>
-        this.walker.active || (this.walker.needsAnimation?.(this.reduce.matches) ?? false),
+        this.walker.active ||
+        (this.walker.needsAnimation?.(this.reduce.matches) ?? false) ||
+        (this.crowd?.animated(this.reduce.matches) ?? false),
       update: (delta) => {
         const direction = this.movement.direction(this.controls.getAzimuthalAngle());
         for (let i = 0; i < (this.legacyWalker ? 4 : 1); i++)
           this.walker.update(delta, direction, this.reduce.matches);
+        this.crowd?.update(delta, this.reduce.matches);
       },
       draw: () => this.draw(),
     });
@@ -137,18 +152,40 @@ export class IslandView {
   }
   setPalette(palette: IslandPalette): void {
     const next = new Group();
-    next.add(
-      islandLand(this.world, palette, this.site),
-      islandGarden(this.world, palette, this.site, this.kit),
-      islandTown(this.world, palette, this.site),
-    );
-    for (const b of this.world.buildings.filter((b) => b.kind === "core"))
-      next.add(islandBuilding(b, this.world, palette, this.kit));
+    this.palette = palette;
+    this.town = islandTown(this.world, palette, this.site, this.reach);
+    const garden = islandGarden(this.world, palette, this.site, this.kit);
+    this.cutaway.trees(garden);
+    this.cutTown(this.town);
+    next.add(islandLand(this.world, palette, this.site), garden, this.town);
+    for (const b of this.world.buildings.filter((b) => b.kind === "core")) {
+      const building = islandBuilding(b, this.world, palette, this.kit);
+      this.cutaway.buildings(building, cutBody(b.ring, buildingBase(this.world, b)));
+      next.add(building);
+    }
     this.scene.remove(this.land);
     disposeIsland(this.land);
     this.land = next;
     this.scene.add(next);
     this.atmosphere.setPalette(palette);
+    this.render();
+  }
+  private cutTown(town: Group): void {
+    const houses = town.getObjectByName("town-buildings"),
+      trees = town.getObjectByName("town-trees");
+    if (houses instanceof Group) this.cutaway.buildings(houses);
+    if (trees instanceof Group) this.cutaway.trees(trees);
+  }
+  // Draws more of the measured town, for a walk that leaves the island.
+  setReach(reach: TownRect | null): void {
+    if (!this.palette || !this.town || (!reach && !this.reach)) return;
+    this.reach = reach;
+    const next = islandTown(this.world, this.palette, this.site, reach);
+    this.cutTown(next);
+    this.land.remove(this.town);
+    disposeIsland(this.town);
+    this.town = next;
+    this.land.add(next);
     this.render();
   }
   private resizeCanvas(): void {
@@ -181,6 +218,16 @@ export class IslandView {
       const p = this.walker.position;
       this.rig.follow(new Vector3(p.x, p.y, p.z));
     }
+    const visible = this.rig.visibleMetres;
+    this.cutaway.aim(
+      this.camera,
+      this.following ? this.controls.target.clone().setY(this.controls.target.y + 0.9) : null,
+      Math.min(12, Math.max(3, visible * 0.3)),
+    );
+    this.atmosphere.frameShadow(
+      this.controls.target,
+      visible * Math.max(1, this.viewport.x / Math.max(1, this.viewport.y)) * 0.6,
+    );
     this.beforeRender?.();
     this.renderer.render(this.scene, this.camera);
     if (

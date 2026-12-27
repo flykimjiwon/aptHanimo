@@ -39,6 +39,7 @@ export class MovementMotor {
   private y: number;
   private heading = 0;
   private speed = 0;
+  private pace: number | null = null;
 
   constructor(
     private readonly navigation: SpatialNavigation,
@@ -59,6 +60,11 @@ export class MovementMotor {
     this.speed = Math.min(this.speed, SPEEDS[mode]);
   }
 
+  // Metres per second that replaces the mode's own speed; null returns to it.
+  setPace(pace: number | null): void {
+    this.pace = pace;
+  }
+
   teleport(point: XY, heading = this.heading): void {
     this.x = point[0];
     this.z = point[1];
@@ -73,7 +79,7 @@ export class MovementMotor {
 
   step(delta: number, input: XY, target?: XY): boolean {
     const magnitude = Math.min(1, Math.hypot(input[0], input[1]));
-    const desiredSpeed = SPEEDS[this.mode] * magnitude;
+    const desiredSpeed = (this.pace ?? SPEEDS[this.mode]) * magnitude;
     const acceleration = magnitude > 0 ? ACCELERATION[this.mode] : ACCELERATION[this.mode] * 2;
     this.speed += Math.max(
       -acceleration * delta,

@@ -1,0 +1,37 @@
+import { BufferGeometry, IcosahedronGeometry } from "three";
+import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+
+// Shared corners and averaged normals, so a crown is shaded as one mass instead of cut paper.
+export function softCrown(source: BufferGeometry): BufferGeometry {
+  const bare = new BufferGeometry();
+  bare.setAttribute("position", source.getAttribute("position").clone());
+  if (source.index) bare.setIndex(source.index.clone());
+  const merged = mergeVertices(bare, 1e-3);
+  merged.computeVertexNormals();
+  return merged;
+}
+
+// A street-tree crown about one metre in radius: one main mass and smaller ones around it.
+export function streetCrown(): BufferGeometry {
+  const lobes: readonly (readonly [number, number, number, number])[] = [
+    [0, 0, 0, 0.78],
+    [0.42, -0.18, 0.2, 0.5],
+    [-0.4, -0.1, 0.28, 0.52],
+    [0.05, -0.22, -0.46, 0.5],
+    [0.02, 0.4, 0.02, 0.52],
+  ];
+  const parts = lobes.map(([x, y, z, r]) => {
+    const lobe = mergeVertices(
+      new IcosahedronGeometry(r, 1).deleteAttribute("uv").deleteAttribute("normal"),
+    );
+    const p = lobe.getAttribute("position");
+    for (let i = 0; i < p.count; i++) {
+      const wave =
+        1 + 0.09 * Math.sin(p.getX(i) * 9 + x * 30) * Math.cos(p.getZ(i) * 8 + p.getY(i) * 7);
+      p.setXYZ(i, p.getX(i) * wave + x, p.getY(i) * wave + y, p.getZ(i) * wave + z);
+    }
+    lobe.computeVertexNormals();
+    return lobe;
+  });
+  return mergeGeometries(parts) ?? new IcosahedronGeometry(1, 2);
+}

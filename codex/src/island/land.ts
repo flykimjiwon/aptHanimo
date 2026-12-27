@@ -9,6 +9,7 @@ import {
   ShapeGeometry,
 } from "three";
 import type { SpatialWorld, XY } from "../spatial/types";
+import { addDetail } from "./detail";
 import type { IslandPalette } from "./palettes";
 import { type IslandSite, islandHeight, XI_SITE } from "./site";
 
@@ -69,10 +70,9 @@ export function islandLand(
   geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
   geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
   geometry.computeVertexNormals();
-  const surface = new Mesh(
-    geometry,
-    new MeshStandardMaterial({ vertexColors: true, roughness: 1 }),
-  );
+  const lawn = new MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+  addDetail(lawn, "grass");
+  const surface = new Mesh(geometry, lawn);
   surface.name = "island-ground";
   surface.receiveShadow = true;
   group.add(surface);

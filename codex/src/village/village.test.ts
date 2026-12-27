@@ -1,14 +1,21 @@
 import { expect, test } from "bun:test";
 import { Box3, Mesh, Vector3 } from "three";
 import { insideRing, ringClearance } from "../island/site";
+import { isLegacy } from "../legacy";
 import { parseSpatial } from "../spatial/load";
 import type { XY } from "../spatial/types";
 import { Buddy } from "./buddy";
-import { type Preferences, readPreferences } from "./options";
+import { type Preferences, preferenceUrl, readPreferences } from "./options";
 import { siteFor } from "./sites";
 import { VillageWalker } from "./walker";
 
-const prefs: Preferences = { complex: "xi", theme: "garden", buddy: "round", species: "cat" };
+const prefs: Preferences = {
+  complex: "xi",
+  theme: "garden",
+  walkers: "buddy",
+  buddy: "round",
+  species: "cat",
+};
 const worlds = await Promise.all(
   ["xi", "haiver", "cherbo"].map(async (id) =>
     parseSpatial(await Bun.file(`public/worlds/${id}.json`).json()),
@@ -147,10 +154,26 @@ test("reduced motion produces a stable pose while every character fits the clear
 test("invalid or legacy URL style values cannot enter unified preferences", () => {
   expect(
     readPreferences(
-      new URL("https://local.test/?complex=haiver&theme=dusk&buddy=facet&species=dog"),
+      new URL(
+        "https://local.test/?complex=haiver&theme=dusk&walkers=elders&buddy=facet&species=dog",
+      ),
     ),
-  ).toEqual({ complex: "haiver", theme: "dusk", buddy: "facet", species: "dog" });
+  ).toEqual({
+    complex: "haiver",
+    theme: "dusk",
+    walkers: "elders",
+    buddy: "facet",
+    species: "dog",
+  });
   expect(
-    readPreferences(new URL("https://local.test/?complex=other&theme=bad&buddy=bad&species=bad")),
-  ).toEqual(prefs);
+    readPreferences(
+      new URL("https://local.test/?complex=other&theme=bad&walkers=bad&buddy=bad&species=bad"),
+    ),
+  ).toEqual({ ...prefs, walkers: "couple" });
+});
+test("reloading a shared village address stays in the village, and older links still open the old map", () => {
+  const url = preferenceUrl(new URL("http://localhost/"), { ...prefs, walkers: "elders" });
+  expect(isLegacy(url.searchParams)).toBe(false);
+  expect(readPreferences(url).walkers).toBe("elders");
+  expect(isLegacy(new URL("http://localhost/?party=couple").searchParams)).toBe(true);
 });

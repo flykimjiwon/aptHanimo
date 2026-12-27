@@ -1,12 +1,22 @@
-import { Vector3 } from "three";
+import { type Group, Vector3 } from "three";
 import { markExplored } from "../community/journal";
 import { complexSchema } from "../community/schema";
+import { disposeIsland } from "../island/dispose";
 import type { VillageKit } from "../island/kit";
 import { PALETTES } from "../island/palettes";
-import { buildingCenter } from "../island/site";
+import { buildingCenter, type IslandSite } from "../island/site";
+import { type TownRect, townRect } from "../island/town";
 import { IslandView } from "../island/view";
-import { BuildingOcclusion } from "../scene/building-occlusion";
+import { type Destination, destinations, streetStarts } from "../people/destinations";
+import type { PeopleLibrary } from "../people/models";
+import { PARTIES, partyLabel, partyWheels } from "../people/parties";
+import { transitPlaces } from "../people/places";
+import { Residents } from "../people/residents";
+import { StreetGraph } from "../people/streets";
+import { SurfaceIndex } from "../people/surface";
+import { NO_TRANSIT, type WorldTransit } from "../people/transit";
 import type { SpatialWorld, XY } from "../spatial/types";
+import { buddyCompanion, peopleCompanion } from "./companion";
 import type { Pose, Preferences } from "./options";
 import { bindPicking } from "./picking";
 import { VillageRoute } from "./route";
@@ -14,24 +24,52 @@ import { element } from "./shell";
 import { siteFor } from "./sites";
 import { VillageWalker } from "./walker";
 
+// Metres of town drawn around a walk that leaves the island.
+const WALK_MARGIN = 90;
+// People are shown at real size close up. From far away they are enlarged, at most this much.
+const FAR_SCALE = 4,
+  FAR_PIXELS = 26;
+export type Trip = {
+  readonly destination: Destination;
+  readonly remaining: number;
+  readonly returning: boolean;
+};
+
 export class VillageSession {
   readonly view: IslandView;
   readonly actor: VillageWalker;
   private readonly events = new AbortController();
   private readonly route: VillageRoute;
-  private readonly occlusion = new BuildingOcclusion();
   private routeVersion = -1;
   private state = "";
   private following = false;
+  private readonly site: IslandSite;
+  private readonly graph: StreetGraph;
+  private surface: SurfaceIndex | null = null;
+  private places: Group | null = null;
+  private residents: Residents | null = null;
+  private rect: TownRect;
+  private destination: Destination | null = null;
+  private found: { readonly wheels: boolean; readonly items: readonly Destination[] } | null = null;
+  private shown = "";
+  private closed = false;
+  private readonly goal = element("#v-goal", HTMLElement);
   private readonly marker = element("#v-friend", HTMLButtonElement);
   private readonly status = element("#v-status", HTMLElement);
   constructor(
     readonly world: SpatialWorld,
     preferences: Preferences,
     kit: VillageKit | null = null,
+    private readonly people: PeopleLibrary | null = null,
+    private readonly transit: WorldTransit = NO_TRANSIT,
   ) {
     const site = siteFor(world);
+    this.site = site;
+    this.preferences = preferences;
+    this.graph = new StreetGraph(world);
+    this.rect = townRect(world, site);
     this.actor = new VillageWalker(world, site, preferences);
+    this.actor.ground = (point) => this.surface?.heightAt(point) ?? null;
     try {
       this.view = new IslandView(element("#v-canvas", HTMLElement), world, {
         labelHost: element("#v-labels", HTMLElement),
@@ -43,16 +81,16 @@ export class VillageSession {
       this.actor.dispose();
       throw error;
     }
-    this.route = new VillageRoute(this.actor.navigation);
+    this.route = new VillageRoute(this.actor.navigation, (p) => this.surface?.heightAt(p) ?? null);
     this.view.scene.add(this.route.group);
     this.view.beforeRender = () => this.frame();
     this.setPalette(preferences);
+    this.setParty(preferences);
     const buildings = element("#v-building", HTMLSelectElement);
     buildings.replaceChildren(new Option("동 번호로 찾기", ""));
     for (const building of world.buildings.filter((b) => b.kind === "core"))
       buildings.add(new Option(building.name, building.id));
     this.view.renderer.domElement.tabIndex = 0;
-    this.view.controls.maxZoom = 28;
     bindPicking(
       this.view,
       (pick) => {
@@ -87,13 +125,151 @@ export class VillageSession {
   }
   setPalette(preferences: Preferences): void {
     this.view.setPalette(PALETTES[preferences.theme]);
-    for (const child of this.view.scenery.children)
-      if (child.userData.buildingId) child.userData.fadeWithCamera = true;
-    this.occlusion.scan(this.view.scenery);
+    this.redraw();
   }
+  // Everything that stands on the drawn ground follows it when the ground is drawn again.
+  private redraw(): void {
+    this.surface = new SurfaceIndex(this.view.scenery);
+    if (this.places) {
+      this.view.scene.remove(this.places);
+      disposeIsland(this.places);
+    }
+    this.places = transitPlaces(
+      this.transit,
+      this.graph,
+      (p) => this.surface?.heightAt(p) ?? this.actor.navigation.heightAt(p),
+      (p) => this.drawn(p, 6),
+    );
+    this.view.scene.add(this.places);
+    this.routeVersion = -1;
+  }
+  private drawn(p: XY, pad = 14): boolean {
+    const { minX, maxX, minZ, maxZ } = this.rect;
+    return p[0] > minX + pad && p[0] < maxX - pad && p[1] > minZ + pad && p[1] < maxZ - pad;
+  }
+  private preferences: Preferences;
   setBuddy(preferences: Preferences): void {
-    this.actor.setBuddy(preferences);
+    this.preferences = preferences;
+    if (!this.actor.people) this.actor.setBuddy(preferences);
     this.refresh();
+  }
+  // The models of the chosen party must be loaded; otherwise the small friend walks.
+  setParty(preferences: Preferences): void {
+    this.preferences = preferences;
+    const { walkers: party } = preferences;
+    // A stroller does not carry on over steps chosen for people on foot.
+    if (this.destination && this.destination.walk.steps > 0 && partyWheels(party)) this.endTrip();
+    this.actor.setCompanion(
+      party !== "buddy" && this.people?.has(PARTIES[party].members)
+        ? peopleCompanion(this.people, party)
+        : buddyCompanion(preferences),
+    );
+    this.introduce();
+    this.routeVersion = -1;
+    this.refresh();
+    if (this.view.following) this.follow();
+  }
+  private introduce(): void {
+    const { walkers } = this.preferences;
+    this.residents?.without(
+      new Set(walkers === "buddy" ? [] : PARTIES[walkers].members.map((member) => member.model)),
+    );
+  }
+  // Passers-by appear once their models are there; the walk does not wait for them.
+  populate(count: number): void {
+    if (!this.people || this.closed) return;
+    this.residents = new Residents(
+      this.people,
+      this.graph,
+      {
+        heightAt: (p) => this.surface?.heightAt(p) ?? this.actor.navigation.heightAt(p),
+        drawn: (p) => this.drawn(p),
+      },
+      { count, focus: this.site.center, radius: this.crowdRadius },
+    );
+    this.view.scene.add(this.residents.group);
+    this.introduce();
+    this.view.crowd = {
+      animated: (reduced) => !reduced && this.view.following,
+      update: (delta, reduced) => {
+        if (reduced) return;
+        const p = this.actor.position;
+        // Near a walker the crowd gathers close by; in the overview it spreads over the island.
+        this.residents?.update(
+          delta * this.actor.rate,
+          this.view.following ? [p.x, p.z] : this.site.center,
+          this.view.following ? 50 : this.crowdRadius,
+          [p.x, p.z],
+        );
+      },
+    };
+    this.refresh();
+  }
+  private get crowdRadius(): number {
+    const { minX, maxX, minZ, maxZ } = this.site.bounds;
+    return Math.max(maxX - minX, maxZ - minZ) * 0.6 + 40;
+  }
+  // Walks from where the group stands inside the complex, nearest first.
+  destinations(): readonly Destination[] {
+    const wheels = partyWheels(this.preferences.walkers);
+    if (this.found?.wheels === wheels) return this.found.items;
+    const p = this.actor.position,
+      starts = streetStarts(this.graph, this.actor.navigation, [p.x, p.z]);
+    this.found = {
+      wheels,
+      items: destinations(this.world, this.transit, this.graph.reach(starts, wheels)),
+    };
+    return this.found.items;
+  }
+  get trip(): Trip | null {
+    const remaining = this.actor.remaining;
+    if (!this.destination || remaining === null) return null;
+    return { destination: this.destination, remaining, returning: this.actor.returning };
+  }
+  get rate(): number {
+    return this.actor.rate;
+  }
+  setRate(rate: number): void {
+    this.actor.rate = rate;
+    this.shown = "";
+    this.refresh();
+  }
+  startTrip(id: string): void {
+    const item = this.destinations().find((candidate) => candidate.id === id);
+    if (!item) return;
+    const trail = item.walk.trail(),
+      xs = trail.points.map((p) => p[0]),
+      zs = trail.points.map((p) => p[1]);
+    this.destination = item;
+    this.reach({
+      minX: Math.min(...xs) - WALK_MARGIN,
+      maxX: Math.max(...xs) + WALK_MARGIN,
+      minZ: Math.min(...zs) - WALK_MARGIN,
+      maxZ: Math.max(...zs) + WALK_MARGIN,
+    });
+    this.actor.travel(trail);
+    if (this.actor.rate === 1) this.actor.rate = 4;
+    this.follow(10);
+    this.goal.textContent = item.nearby ? `${item.name} 근처` : item.name;
+    this.refresh();
+  }
+  endTrip(): void {
+    if (!this.destination) return;
+    this.actor.leave();
+    this.finishTrip();
+    this.refresh();
+    if (this.view.following) this.follow();
+  }
+  private finishTrip(): void {
+    this.destination = null;
+    this.actor.rate = 1;
+    this.goal.hidden = true;
+    this.reach(null);
+  }
+  private reach(reach: TownRect | null): void {
+    this.rect = townRect(this.world, this.site, reach);
+    this.view.setReach(reach);
+    this.redraw();
   }
   setPose(pose: Pose): void {
     this.actor.setPose(pose);
@@ -116,19 +292,24 @@ export class VillageSession {
       this.refresh();
     }
   }
-  follow(): void {
+  // `metres` is the height of the visible area.
+  follow(metres = this.actor.people ? 8 : 20): void {
     this.view.following = true;
+    this.view.controls.maxZoom = this.view.rig.zoomFor(4.5);
     const p = this.actor.position;
-    this.view.rig.focus(new Vector3(p.x, p.y, p.z), 20);
+    this.view.rig.focus(new Vector3(p.x, p.y, p.z), this.view.rig.zoomFor(metres));
+    if (this.actor.people) this.view.rig.lower(0.44);
     this.view.render();
-    this.marker.textContent = "친구";
-    this.status.textContent = "친구를 따라가요. 바닥을 눌러 목적지를 정하거나 직접 걸어보세요.";
+    this.view.play();
+    this.marker.textContent = partyLabel(this.preferences.walkers);
+    if (!this.destination)
+      this.status.textContent = "가까이 따라가요. 바닥을 누르면 그곳으로 걸어가요.";
   }
   overview(top = false): void {
     this.view.following = false;
     if (top) this.view.rig.top();
     else this.view.rig.overview();
-    this.status.textContent = "건물 번호를 눌러 살펴보고, 빈 공간을 누르면 친구가 걸어가요.";
+    this.status.textContent = "건물 번호를 눌러 살펴보고, 빈 공간을 누르면 그곳으로 걸어가요.";
   }
   selectBuilding(id: string): void {
     if (!id) {
@@ -139,6 +320,7 @@ export class VillageSession {
     }
     if (!this.world.buildings.some((b) => b.id === id && b.kind === "core")) return;
     this.pause();
+    this.endTrip();
     this.view.following = false;
     this.view.focus(id);
     element("#v-building", HTMLSelectElement).value = id;
@@ -150,6 +332,7 @@ export class VillageSession {
     this.status.textContent = `${name} 위치를 보고 있어요. 주변 빈 공간으로 걸어갈 수도 있어요.`;
   }
   approach(): void {
+    this.endTrip();
     const id = element("#v-building", HTMLSelectElement).value,
       building = this.world.buildings.find((b) => b.id === id);
     if (!building) return;
@@ -167,6 +350,10 @@ export class VillageSession {
       "이 동 근처로 이어지는 모형 경로를 찾지 못했어요. 다른 빈 공간을 골라 주세요.";
   }
   walkTo(point: XY): void {
+    if (this.destination) {
+      this.status.textContent = "단지로 돌아온 뒤에 단지 안을 걸을 수 있어요.";
+      return;
+    }
     if (!this.actor.goTo(point)) {
       this.status.textContent = "여기는 갈 수 없어요. 단지 안의 다른 빈 공간을 골라 주세요.";
       return;
@@ -178,23 +365,61 @@ export class VillageSession {
     this.view.input(...direction);
     this.view.play();
   }
+  private resizePeople(): void {
+    const perPixel = this.view.rig.visibleMetres / Math.max(1, this.view.viewport.y),
+      scale = Math.min(FAR_SCALE, Math.max(1, (FAR_PIXELS * perPixel) / 1.7));
+    // The small friend is modelled 2.4 times life size; close up it stands as tall as a child.
+    this.actor.group.scale.setScalar(this.actor.people ? scale : Math.max(0.42, scale / 2.4));
+    this.residents?.scale(scale);
+  }
+  private reportTrip(): void {
+    const now = this.trip,
+      goal = now?.destination.walk.trail,
+      shown = now
+        ? `${now.destination.id}:${now.returning}:${Math.ceil(now.remaining * 200)}:${this.rate}`
+        : `none:${this.rate}`;
+    if (now && goal) {
+      const end = this.actor.route.at(-1) ?? [0, 0],
+        spot = new Vector3(
+          end[0],
+          (this.surface?.heightAt(end) ?? this.actor.navigation.heightAt(end)) + 3.6,
+          end[1],
+        ).project(this.view.camera),
+        size = this.view.viewport;
+      this.goal.hidden = Math.abs(spot.x) > 0.92 || Math.abs(spot.y) > 0.92 || now.returning;
+      this.goal.style.left = `${((spot.x + 1) / 2) * size.x}px`;
+      this.goal.style.top = `${((1 - spot.y) / 2) * size.y}px`;
+    }
+    if (shown === this.shown) return;
+    this.shown = shown;
+    window.dispatchEvent(new Event("village:trip"));
+  }
   private frame(): void {
-    this.view.labelsVisible = this.view.host.clientWidth >= 700 || this.view.camera.zoom >= 2;
+    // Building numbers sit on the roofs, which are cut away while someone is followed.
+    this.view.labelsVisible =
+      !this.view.following && (this.view.host.clientWidth >= 700 || this.view.camera.zoom >= 2);
+    // The way back ends at the starting point; the trip is over there.
+    if (this.destination && this.actor.remaining === null) this.finishTrip();
+    this.resizePeople();
+    this.reportTrip();
     const p = this.actor.position,
       center = new Vector3(p.x, p.y + 2, p.z);
-    this.occlusion.update(
-      this.view.camera.position,
-      this.view.following ? center : this.view.camera.position,
-      1,
-    );
     if (this.routeVersion !== this.actor.routeVersion) {
       this.routeVersion = this.actor.routeVersion;
-      this.route.show(this.actor.route.length ? [[p.x, p.z], ...this.actor.route] : []);
+      this.route.show(
+        this.destination
+          ? this.actor.route
+          : this.actor.route.length
+            ? [[p.x, p.z], ...this.actor.route]
+            : [],
+        this.actor.people ? 0.16 : 0.55,
+      );
     }
-    if (this.view.following) {
+    this.route.onGround(this.view.following);
+    if (this.view.following && (this.actor.remaining ?? 1) > 0.02) {
       const screen = center
           .clone()
-          .add(new Vector3(0, 5, 0))
+          .add(new Vector3(0, this.actor.height * this.actor.group.scale.y - 1.2, 0))
           .project(this.view.camera),
         size = this.view.viewport;
       this.marker.hidden = Math.abs(screen.x) > 0.9 || Math.abs(screen.y) > 0.9 || screen.z > 1;
@@ -208,9 +433,13 @@ export class VillageSession {
         markExplored(complexSchema.parse(this.world.id), "arrival");
       const messages = {
         idle: "바닥을 누르면 그곳으로 걸어가요.",
-        moving: "산책 중이에요. 언제든 멈추거나 다른 곳을 골라도 좋아요.",
+        moving: this.destination
+          ? "실제 지도 길을 따라 걷고 있어요."
+          : "산책 중이에요. 언제든 멈추거나 다른 곳을 골라도 좋아요.",
         paused: "잠시 멈췄어요. 산책을 다시 누르면 이어서 걸어요.",
-        arrived: "도착했어요! 다음으로 가고 싶은 곳을 골라 주세요.",
+        arrived: this.destination
+          ? "도착했어요. 산책을 다시 누르면 같은 길로 돌아가요."
+          : "도착했어요. 다음으로 가고 싶은 곳을 골라 주세요.",
         blocked: "이어지는 경로를 찾지 못했어요. 가까운 빈 공간을 골라 주세요.",
       };
       this.status.textContent = messages[this.actor.state];
@@ -231,9 +460,15 @@ export class VillageSession {
     }
   }
   dispose(): void {
+    this.closed = true;
     this.events.abort();
     this.route.dispose();
+    this.residents?.dispose();
+    if (this.places) disposeIsland(this.places);
+    // Shared models outlive this view, so their GPU copies are dropped before it goes.
+    this.people?.release();
     this.view.dispose();
     this.marker.hidden = true;
+    this.goal.hidden = true;
   }
 }

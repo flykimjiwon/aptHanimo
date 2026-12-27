@@ -6,6 +6,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   PlaneGeometry,
+  Vector3,
 } from "three";
 import { disposeGroup } from "../scene/materials";
 import type { IslandPalette } from "./palettes";
@@ -22,10 +23,16 @@ export class IslandAtmosphere {
   readonly group = new Group();
   private readonly sun = new DirectionalLight("#fff5dc", 2.5);
   private readonly hemisphere = new HemisphereLight("#fffdf3", "#a6b596", 1.6);
+  private readonly rays = new Vector3(-180, 300, 160).normalize();
+  private readonly reach: number;
+  private readonly home: { readonly sun: Vector3; readonly target: Vector3 };
+  private frame = "";
   constructor(site: IslandSite) {
     const scale = siteScale(site);
+    this.reach = 250 * scale;
     this.sun.position.set(site.center[0] - 215 * scale, 300 * scale, site.center[1] + 190 * scale);
     this.sun.target.position.set(site.center[0] - 35 * scale, 0, site.center[1] + 30 * scale);
+    this.home = { sun: this.sun.position.clone(), target: this.sun.target.position.clone() };
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     Object.assign(this.sun.shadow.camera, {
@@ -60,6 +67,38 @@ export class IslandAtmosphere {
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.set(site.center[0], -40, site.center[1]);
     this.group.add(this.sun, this.sun.target, this.hemisphere, shadow);
+  }
+  // One shadow map covers the whole island in the overview. Close up it is moved over what is
+  // on screen, otherwise a person would be smaller than a few shadow pixels.
+  frameShadow(center: Vector3, visible: number): void {
+    const extent = Math.min(this.reach, 2 ** Math.ceil(Math.log2(visible + 12))),
+      wide = extent > this.reach * 0.6,
+      grid = extent / 8,
+      snap = (value: number): number => Math.round(value / grid) * grid,
+      x = snap(center.x),
+      y = snap(center.y),
+      z = snap(center.z),
+      frame = wide ? "wide" : `${extent}:${x}:${y}:${z}`;
+    if (frame === this.frame) return;
+    this.frame = frame;
+    const half = wide ? this.reach : extent,
+      camera = this.sun.shadow.camera;
+    if (wide) {
+      this.sun.position.copy(this.home.sun);
+      this.sun.target.position.copy(this.home.target);
+    } else {
+      this.sun.target.position.set(x, y, z);
+      this.sun.position.copy(this.rays).multiplyScalar(320).add(this.sun.target.position);
+    }
+    Object.assign(camera, {
+      left: -half,
+      right: half,
+      top: half,
+      bottom: -half,
+      far: wide ? this.reach * 3.2 : 700,
+    });
+    camera.updateProjectionMatrix();
+    this.sun.shadow.normalBias = 0.6 * (half / this.reach) + 0.01;
   }
   setPalette(palette: IslandPalette): void {
     this.sun.color.set(palette.night ? "#c0d9ff" : "#fff5dc");

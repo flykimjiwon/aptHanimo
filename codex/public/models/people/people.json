@@ -1,0 +1,146 @@
+{
+ "boy": {
+  "label": "여섯 살",
+  "height": 1.154,
+  "stride": 0.978,
+  "clips": [
+   "walk",
+   "idle",
+   "hold_r"
+  ]
+ },
+ "dad": {
+  "label": "30대 아빠",
+  "height": 1.78,
+  "stride": 1.45,
+  "clips": [
+   "walk",
+   "idle"
+  ]
+ },
+ "dog": {
+  "label": "강아지",
+  "height": 0.57,
+  "stride": 0.603,
+  "clips": [
+   "walk",
+   "idle"
+  ],
+  "collar": [
+   0,
+   0.4974,
+   0.2274
+  ]
+ },
+ "girl": {
+  "label": "일곱 살",
+  "height": 1.214,
+  "stride": 0.857,
+  "clips": [
+   "walk",
+   "idle",
+   "hold_r"
+  ]
+ },
+ "grandma": {
+  "label": "70대 여",
+  "height": 1.538,
+  "stride": 1.119,
+  "clips": [
+   "walk",
+   "idle"
+  ]
+ },
+ "grandpa": {
+  "label": "70대 남",
+  "height": 1.669,
+  "stride": 1.221,
+  "clips": [
+   "walk",
+   "idle"
+  ]
+ },
+ "man": {
+  "label": "30대 남",
+  "height": 1.76,
+  "stride": 1.566,
+  "clips": [
+   "walk",
+   "idle",
+   "hold_r"
+  ]
+ },
+ "mom": {
+  "label": "30대 엄마",
+  "height": 1.638,
+  "stride": 1.174,
+  "clips": [
+   "walk",
+   "idle",
+   "push",
+   "hold_l"
+  ]
+ },
+ "puppy": {
+  "label": "강아지",
+  "height": 0.307,
+  "stride": 0.298,
+  "clips": [
+   "walk",
+   "idle"
+  ],
+  "collar": [
+   0,
+   0.2619,
+   0.1212
+  ]
+ },
+ "stroller": {
+  "label": "유모차와 아기",
+  "height": 0.78,
+  "stride": null,
+  "clips": [],
+  "offset": [
+   0,
+   0.1143,
+   0.7851
+  ]
+ },
+ "student": {
+  "label": "고등학생",
+  "height": 1.72,
+  "stride": 1.393,
+  "clips": [
+   "walk",
+   "idle"
+  ]
+ },
+ "walker": {
+  "label": "반려견 보호자",
+  "height": 1.659,
+  "stride": 1.181,
+  "clips": [
+   "walk",
+   "idle"
+  ]
+ },
+ "woman": {
+  "label": "30대 여",
+  "height": 1.629,
+  "stride": 1.157,
+  "clips": [
+   "walk",
+   "idle",
+   "hold_l"
+  ]
+ },
+ "worker": {
+  "label": "40대 직장인",
+  "height": 1.74,
+  "stride": 1.551,
+  "clips": [
+   "walk",
+   "idle"
+  ]
+ }
+}

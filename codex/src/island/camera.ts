@@ -87,6 +87,23 @@ export class IslandCamera {
     this.camera.zoom = zoom;
     this.update();
   }
+  // Height of the visible area in metres, and the zoom that shows a given height.
+  get visibleMetres(): number {
+    return (this.camera.top - this.camera.bottom) / this.camera.zoom;
+  }
+  zoomFor(metres: number): number {
+    return (this.camera.top - this.camera.bottom) / metres;
+  }
+  // Looks along the ground rather than down on it, for views close to people.
+  lower(elevation: number): void {
+    const offset = this.camera.position.clone().sub(this.controls.target),
+      length = offset.length(),
+      flat = Math.hypot(offset.x, offset.z) || 1,
+      reach = Math.cos(elevation) * length;
+    offset.set((offset.x / flat) * reach, Math.sin(elevation) * length, (offset.z / flat) * reach);
+    this.camera.position.copy(this.controls.target).add(offset);
+    this.update();
+  }
   follow(target: Vector3): void {
     if (this.controls.target.equals(target)) return;
     this.focus(target, this.camera.zoom);

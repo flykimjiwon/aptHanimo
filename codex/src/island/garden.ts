@@ -9,6 +9,7 @@ import {
 import { Builder, MaterialPalette } from "../scene/materials";
 import { pointSegmentDistance } from "../scene/segment-clearance";
 import type { SpatialWorld, XY } from "../spatial/types";
+import { detailGroup } from "./detail";
 import { kitMaterials, type VillageKit } from "./kit";
 import type { IslandPalette } from "./palettes";
 import {
@@ -38,7 +39,27 @@ export function islandGarden(
     builder.beam([a[0], y1 + 0.2, a[1]], [b[0], y2 + 0.2, b[1]], segment.width + 1.3, palette.edge);
     builder.beam([a[0], y1 + 0.32, a[1]], [b[0], y2 + 0.32, b[1]], segment.width, palette.path);
   }
-  group.add(builder.finish("island-source-paths"));
+  // A round joint closes the wedge where two pieces meet at an angle; straight runs need none.
+  const joints = new Map<
+    string,
+    { readonly p: XY; readonly width: number; readonly yaw: number }
+  >();
+  for (const { from, to, width } of segments)
+    for (const p of [from, to]) {
+      const key = `${p[0].toFixed(1)}:${p[1].toFixed(1)}`,
+        yaw = Math.atan2(to[0] - from[0], to[1] - from[1]),
+        met = joints.get(key);
+      if (!met) joints.set(key, { p, width, yaw });
+      else if (Math.abs(Math.sin(yaw - met.yaw)) > 0.2)
+        builder.cylinder(
+          [p[0], islandHeight(world, p) + 0.325, p[1]],
+          [Math.min(width, met.width) / 2, Math.min(width, met.width) / 2, 0.2],
+          palette.path,
+        );
+    }
+  const paths = builder.finish("island-source-paths");
+  detailGroup(paths, "paving");
+  group.add(paths);
   const trees: { readonly p: XY; readonly scale: number }[] = [];
   const random = (x: number, z: number): number => {
     const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;

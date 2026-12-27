@@ -2,6 +2,9 @@ import "./village.css";
 import { markExplored } from "../community/journal";
 import { loadKit } from "../island/kit";
 import { PALETTES } from "../island/palettes";
+import { loadPeople, type PeopleLibrary } from "../people/models";
+import { PARTIES, PASSERS, partySchema } from "../people/parties";
+import { loadTransit } from "../people/transit";
 import { loadSpatial } from "../spatial/load";
 import type { SpatialWorld } from "../spatial/types";
 import { loadWorldIndex, REFERENCE_WORLD_IDS, type WorldEntry, worldFacts } from "../worlds";
@@ -10,6 +13,7 @@ import { poseSchema, preferenceSchema, preferenceUrl, readPreferences } from "./
 import { bindPad } from "./pad";
 import { VillageSession } from "./session";
 import { element, villageShell } from "./shell";
+import { bindWalks } from "./walks";
 
 villageShell();
 element(".v-stage", HTMLElement).append(element("#v-pad", HTMLElement));
@@ -28,13 +32,20 @@ const dialog = element("#v-settings", HTMLDialogElement),
 const signal = events.signal;
 const refreshNeighborhood = bindNeighborhood(() => session, signal);
 bindPad(() => session, signal);
+const refreshWalks = bindWalks(
+  () => session,
+  () => preferences,
+  signal,
+);
 function sync(): void {
   document.body.dataset.theme = preferences.theme;
   document.documentElement.style.setProperty("--v-sky", PALETTES[preferences.theme].sky);
-  for (const field of ["theme", "buddy", "species"] as const)
+  for (const field of ["theme", "walkers", "buddy", "species"] as const)
     document.querySelectorAll<HTMLButtonElement>(`button[data-${field}]`).forEach((b) => {
       b.setAttribute("aria-pressed", String(b.dataset[field] === preferences[field]));
     });
+  for (const part of document.querySelectorAll<HTMLElement>("[data-buddy-only]"))
+    part.hidden = preferences.walkers !== "buddy";
   element("#v-complex", HTMLSelectElement).value = preferences.complex;
   // The older life-zone map only exists for the three reference complexes.
   const legacy = element("#v-legacy", HTMLAnchorElement);
@@ -123,12 +134,38 @@ function describeSources(world: SpatialWorld): void {
       "단지 지도: 호갱노노 · 단지 정보: 서울특별시 공동주택 아파트 정보(공공누리 1유형) · 길 © OpenStreetMap contributors / ODbL 1.0 · 지형 Mapzen/Tilezen Terrarium";
   }
 }
+// People are an addition: when their models fail to load, the small friend walks instead.
+async function loadParty(): Promise<PeopleLibrary | null> {
+  const people = await loadPeople(),
+    { walkers: party } = preferences;
+  if (people && party !== "buddy")
+    await people.load(PARTIES[party].members).catch((error: unknown) => {
+      if (!(error instanceof Error)) throw error;
+    });
+  return people;
+}
+async function chooseParty(value: string): Promise<void> {
+  preferences = preferenceSchema.parse({ ...preferences, walkers: partySchema.parse(value) });
+  sync();
+  await loadParty();
+  session?.setParty(preferences);
+  refreshWalks();
+}
+async function populate(target: VillageSession): Promise<void> {
+  const people = await loadPeople();
+  if (!people) return;
+  await people.load(PASSERS.flat()).catch((error: unknown) => {
+    if (!(error instanceof Error)) throw error;
+  });
+  if (session === target) target.populate(PASSERS.length);
+}
 async function openComplex(): Promise<void> {
   const current = ++revision;
   element(".v-stage", HTMLElement).dataset.ready = "false";
   session?.dispose();
   session = null;
   refreshNeighborhood();
+  refreshWalks();
   element("#v-approach", HTMLButtonElement).hidden = true;
   element(".v-bottom", HTMLElement).inert = true;
   element(".v-camera", HTMLElement).inert = true;
@@ -136,10 +173,17 @@ async function openComplex(): Promise<void> {
   loading.innerHTML = "<strong>동네를 펼치고 있어요.</strong><p>건물과 길을 준비하고 있어요.</p>";
   sync();
   try {
-    const [world, kit] = await Promise.all([loadSpatial(preferences.complex), loadKit()]);
+    const [world, kit, transit, people] = await Promise.all([
+      loadSpatial(preferences.complex),
+      loadKit(),
+      loadTransit(preferences.complex),
+      loadParty(),
+    ]);
     if (current !== revision || signal.aborted) return;
-    session = new VillageSession(world, preferences, kit);
+    session = new VillageSession(world, preferences, kit, people, transit);
     refreshNeighborhood();
+    refreshWalks();
+    void populate(session);
     element("#v-title", HTMLElement).textContent = world.name;
     describeSources(world);
     document.title = `${world.name} · 한바퀴`;
@@ -178,6 +222,19 @@ app.addEventListener(
     if (!(e.target instanceof Element)) return;
     const button = e.target.closest("button");
     if (!button) return;
+    if (button.dataset.walkers) {
+      void chooseParty(button.dataset.walkers);
+      return;
+    }
+    if (button.dataset.destination) {
+      session?.startTrip(button.dataset.destination);
+      element(".v-stage", HTMLElement).scrollIntoView({ block: "center" });
+      return;
+    }
+    if (button.dataset.rate) {
+      session?.setRate(Number(button.dataset.rate));
+      return;
+    }
     for (const field of ["theme", "buddy", "species"] as const) {
       const value = button.dataset[field];
       if (value) {
@@ -224,6 +281,10 @@ app.addEventListener(
         break;
       case "follow":
         session?.follow();
+        break;
+      case "trip-end":
+        session?.endTrip();
+        refreshWalks();
         break;
       case "overview":
         session?.overview();
