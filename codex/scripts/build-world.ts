@@ -40,7 +40,8 @@ const ROOT = new URL("../", import.meta.url),
   RAW = new URL("research/spatial/raw/open/", ROOT),
   WORLDS = new URL("public/worlds/", ROOT),
   LEDGER = new URL("research/spatial/open-worlds.json", ROOT);
-const AGENT = "hanbakwi-world-builder/1.0 (open-data research build)";
+// A generic name: requests to outside services carry nothing about this project.
+const AGENT = "osm-open-data-import/1.0";
 // Public Overpass instances serving the same OSM data; tried in order.
 const OVERPASS = [
   "https://overpass.private.coffee/api/interpreter",

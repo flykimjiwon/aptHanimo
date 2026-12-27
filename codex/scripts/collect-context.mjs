@@ -82,7 +82,8 @@ async function refreshRaw(xml) {
 
 async function fetchMap() {
   const response = await fetch(MAP_URL, {
-    headers: { "user-agent": "HanbakwiContextCollector/1.0 (local research prototype)" },
+    // A generic name: requests to outside services carry nothing about this project.
+    headers: { "user-agent": "osm-open-data-import/1.0" },
     signal: AbortSignal.timeout(35_000),
   });
   if (!response.ok) throw new Error(`OSM map request failed: ${response.status}`);
