@@ -39,6 +39,21 @@
   pointer-events: auto;
   filter: drop-shadow(0 2px 3px #22382e12);
 }
+.island-number[data-name="none"] {
+  background: radial-gradient(circle, #fffef5 0 22%, #355c4966 24% 28%, transparent 30%);
+}
+.island-number[data-name="name"] {
+  width: auto;
+  min-width: 44px;
+  max-width: 132px;
+  height: 28px;
+  padding: 0 12px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #fffef5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .island-number[aria-pressed="true"] {
   background: radial-gradient(circle, #355c49 0 53%, transparent 54%);
   color: white;

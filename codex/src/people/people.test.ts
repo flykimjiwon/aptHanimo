@@ -30,12 +30,18 @@ async function visit(id: string, wheels = false) {
     navigation = new IslandNavigation(world, site),
     spawn = navigation.nearestPassable(site.spawn, "walk", 80);
   if (!spawn) throw new RangeError("Missing spawn");
-  const reach = graph.reach(streetStarts(graph, navigation, spawn), wheels);
+  const starts = streetStarts(graph, navigation, spawn);
   return {
     world,
     graph,
     crossings,
-    list: destinations(world, transit.worlds[id] ?? NO_TRANSIT, reach, roads),
+    list: destinations(
+      world,
+      transit.worlds[id] ?? NO_TRANSIT,
+      graph.reach(starts, wheels),
+      roads,
+      graph.reach(starts, wheels, Infinity, "direct"),
+    ),
   };
 }
 
@@ -176,7 +182,26 @@ test("main roads are crossed at mapped crossings, unless there is none on a sens
         if (graph.roads.widthAt([p.x, p.z], "", 0.3) < 8) continue;
         const allowed =
           trail.gates.some(({ from, to }) => at >= from - 1 && at <= to + 1) ||
-          trail.openings.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < 14);
+          trail.openings.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < 14) ||
+          // A footpath that the map draws over the road: a bridge, a subway or its own stripes.
+          graph.world.paths.some(
+            (path) =>
+              path.kind !== "road" &&
+              path.points.some((q, i) => {
+                const r = path.points[i + 1] ?? q,
+                  length = Math.hypot(r[0] - q[0], r[1] - q[1]) || 1,
+                  t = Math.max(
+                    0,
+                    Math.min(
+                      1,
+                      ((p.x - q[0]) * (r[0] - q[0]) + (p.z - q[1]) * (r[1] - q[1])) / length ** 2,
+                    ),
+                  );
+                return (
+                  Math.hypot(q[0] + (r[0] - q[0]) * t - p.x, q[1] + (r[1] - q[1]) * t - p.z) < 3
+                );
+              }),
+          );
         expect(`${id} ${p.x.toFixed()},${p.z.toFixed()} ${allowed}`).toBe(
           `${id} ${p.x.toFixed()},${p.z.toFixed()} true`,
         );
@@ -185,37 +210,185 @@ test("main roads are crossed at mapped crossings, unless there is none on a sens
   }
   expect(gates).toBeGreaterThan(20);
 });
-test("a walk goes round by the crossing, and straight over where the map has none", async () => {
+test("a street is walked straight over, a main road at a corner or round by its crossing", async () => {
   const xi = parseSpatial(await Bun.file("public/worlds/xi.json").json()),
-    road = {
+    way = (id: string, width: number, points: readonly (readonly [number, number])[]) => ({
       ...(xi.paths[0] as (typeof xi.paths)[number]),
+      id,
+      kind: "road" as const,
+      width,
+      points,
+    }),
+    side = way("way/2-0", 6, [
+      [0, 0],
+      [0, 80],
+    ]),
+    walk = (
+      width: number,
+      crossings: { id: string; position: [number, number]; signals: boolean }[],
+    ) => {
+      const road = way("way/1-0", width, [
+          [-120, 0],
+          [0, 0],
+          [120, 0],
+        ]),
+        world = { ...xi, buildings: [], paths: [road, side] },
+        streets = new Streets(world, streetSchema.parse({ ...EMPTY, crossings })),
+        graph = new StreetGraph(world, streets.crossings, streets.roads),
+        start = graph.near([-40, -width / 2 - 2], 5)[0]?.[0] ?? 0;
+      return graph.reach([{ node: start, points: [], metres: 0 }], false).to([-40, width / 2 + 2]);
+    };
+  const street = walk(6, []),
+    corner = walk(12, []),
+    around = walk(12, [{ id: "node/1", position: [-100, 1], signals: true }]);
+  expect(street?.metres).toBeLessThan(20);
+  expect(street).toMatchObject({ crossings: 0, bare: 0 });
+  expect(street?.trail().openings).toHaveLength(1);
+  // To the corner of the side street and back, on the other side.
+  expect(corner?.metres).toBeGreaterThan(50);
+  expect(corner?.metres).toBeLessThan(110);
+  expect(corner).toMatchObject({ crossings: 0, bare: 1 });
+  expect(around?.metres).toBeGreaterThan(120);
+  expect(around).toMatchObject({ crossings: 1, signals: 1, bare: 0 });
+  const trail = around?.trail();
+  expect(trail?.gates).toHaveLength(1);
+  expect(trail?.gates[0]).toMatchObject({ crossing: "node/1", signals: true });
+  expect(trail?.openings).toHaveLength(0);
+});
+test("ways are joined where the map joins them, and a loop is walked the short way round", async () => {
+  const xi = parseSpatial(await Bun.file("public/worlds/xi.json").json()),
+    way = (
+      id: string,
+      kind: "road" | "footpath",
+      points: readonly (readonly [number, number])[],
+    ) => ({
+      ...(xi.paths[0] as (typeof xi.paths)[number]),
+      id,
+      kind,
+      width: kind === "road" ? 6 : 2,
+      points,
+    }),
+    graphOf = (paths: ReturnType<typeof way>[]) => {
+      const world = { ...xi, buildings: [], paths },
+        streets = new Streets(world, streetSchema.parse(EMPTY));
+      return new StreetGraph(world, streets.crossings, streets.roads);
+    },
+    road = way("way/1-0", "road", [
+      [-100, 0],
+      [0, 0],
+      [100, 0],
+    ]);
+  // A path that runs along a road without touching it may lie behind a wall or on a bridge.
+  const apart = graphOf([
+      road,
+      way("way/2-0", "footpath", [
+        [-60, 7],
+        [60, 7],
+      ]),
+    ]),
+    joined = graphOf([
+      road,
+      way("way/2-0", "footpath", [
+        [-60, 7],
+        [0, 7],
+        [0, 0],
+      ]),
+    ]);
+  expect(apart.near([-40, 7], 0.5)).toHaveLength(0);
+  expect(joined.near([-40, 7], 0.5).length).toBeGreaterThan(0);
+  const ring = graphOf([
+      way("way/3-0", "footpath", [
+        [0, 0],
+        [60, 0],
+        [60, 30],
+        [0, 30],
+        [0, 0],
+      ]),
+    ]),
+    start = ring.near([0, 8], 3)[0]?.[0] ?? -1,
+    walk = ring.reach([{ node: start, points: [], metres: 0 }], false).to([12, 0]);
+  expect(start).toBeGreaterThanOrEqual(0);
+  // Past the point where the loop closes, not all the way round.
+  expect(walk?.metres).toBeLessThan(30);
+});
+test("a crossing that the map also draws as a path is taken as a crossing", async () => {
+  const xi = parseSpatial(await Bun.file("public/worlds/xi.json").json()),
+    base = xi.paths[0] as (typeof xi.paths)[number],
+    road = {
+      ...base,
       id: "way/1-0",
       kind: "road" as const,
       width: 12,
       points: [
         [-120, 0],
+        [-40, 0],
         [120, 0],
       ] as const,
     },
-    world = { ...xi, buildings: [], paths: [road] },
+    over = {
+      ...base,
+      id: "way/3-0",
+      kind: "footpath" as const,
+      width: 2,
+      points: [
+        [-40, -40],
+        [-40, 0],
+        [-40, 40],
+      ] as const,
+    },
+    world = { ...xi, buildings: [], paths: [road, over] },
     walk = (crossings: { id: string; position: [number, number]; signals: boolean }[]) => {
       const streets = new Streets(world, streetSchema.parse({ ...EMPTY, crossings })),
         graph = new StreetGraph(world, streets.crossings, streets.roads),
-        start = graph.near([-40, -8], 5)[0]?.[0] ?? 0;
-      return graph
-        .reach([{ node: start, points: [], metres: 0 }], false)
-        .to([-40, 8])
-        ?.trail();
+        start = graph.near([-40, -30], 5)[0]?.[0] ?? 0;
+      return graph.reach([{ node: start, points: [], metres: 0 }], false).to([-40, 30]);
     };
-  const without = walk([]),
-    around = walk([{ id: "node/1", position: [30, 1], signals: true }]);
-  expect(without?.length).toBeLessThan(20);
-  expect(without?.gates).toHaveLength(0);
-  expect(without?.openings).toHaveLength(1);
-  expect(around?.length).toBeGreaterThan(140);
-  expect(around?.gates).toHaveLength(1);
-  expect(around?.gates[0]).toMatchObject({ crossing: "node/1", signals: true });
-  expect(around?.openings).toHaveLength(0);
+  // Nothing but the path is mapped: it is walked as it is.
+  const path = walk([]);
+  expect(path?.metres).toBeLessThan(70);
+  expect(path).toMatchObject({ crossings: 0, signals: 0 });
+  // The same place with its lights: people wait there.
+  const lights = walk([{ id: "node/1", position: [-40, 0], signals: true }]);
+  expect(lights?.metres).toBeLessThan(75);
+  expect(lights).toMatchObject({ crossings: 1, signals: 1, bare: 0 });
+  expect(lights?.trail().gates[0]).toMatchObject({ crossing: "node/1", signals: true });
+});
+test("the way out of a complex does not lead through a building", async () => {
+  for (const id of ["a10026748", "a15805115", "a13379401", "a13704104"]) {
+    const { graph, list } = await visit(id);
+    expect(list.length).toBeGreaterThan(2);
+    for (const { walk } of list) {
+      // The first stretch is the complex's own ground, as far as the street.
+      const trail = walk.trail();
+      let inside = 0;
+      for (let at = 0; at < Math.min(trail.length, 120); at += 1) {
+        const { x, z } = trail.at(at);
+        if (graph.walls.blocked([x, z], 0)) inside++;
+      }
+      expect(inside).toBeLessThan(4);
+    }
+  }
+});
+test("a walk tells its crossings, and where the map may lack one", async () => {
+  let signals = 0,
+    shortcuts = 0;
+  for (const id of ["a10027118", "a13820201", "a13373301", "a15805115"]) {
+    const { list } = await visit(id);
+    for (const { walk, shortcut } of list) {
+      const trail = walk.trail();
+      expect(walk.crossings).toBe(trail.gates.length);
+      expect(walk.signals).toBe(trail.gates.filter((gate) => gate.signals).length);
+      expect(walk.bare).toBeLessThanOrEqual(trail.openings.length);
+      signals += walk.signals;
+      if (shortcut === null) continue;
+      shortcuts++;
+      // Only a way round that is clearly longer is told.
+      expect(walk.metres - shortcut).toBeGreaterThanOrEqual(100);
+      expect(shortcut).toBeGreaterThan(0);
+    }
+  }
+  expect(signals).toBeGreaterThan(2);
+  expect(shortcuts).toBeGreaterThan(0);
 });
 test("a stroller avoids stairs whenever another way exists", async () => {
   for (const id of ["xi", "haiver"]) {

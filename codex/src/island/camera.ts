@@ -3,15 +3,30 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { siteScale } from "./atmosphere";
 import { type IslandSite, XI_SITE } from "./site";
 
+// Zoom of the first view on a wide and on an upright screen.
+const FIT = { wide: 1.2, upright: 0.95 } as const;
+// The first view is seen from here, relative to what it looks at.
+const FROM = new Vector3(290, 285, 360);
+// Metres kept free above the tallest roof, for its badge.
+const ROOM = 14;
+// Up on the screen in that view.
+const SCREEN_UP = new Vector3(0, 1, 0)
+  .addScaledVector(FROM.clone().normalize(), -FROM.clone().normalize().y)
+  .normalize();
+
 export class IslandCamera {
   private fitting = true;
   private aspect = 1;
+  // How far the first view is raised to take in the tallest buildings.
+  private lift = 0;
   readonly camera = new OrthographicCamera(-200, 200, 170, -170, 1, 2000);
   readonly controls: OrbitControls;
+  // `tops` are the roofs that the first view has to show.
   constructor(
     canvas: HTMLCanvasElement,
     private readonly changed: () => void,
     private readonly site: IslandSite = XI_SITE,
+    private readonly tops: readonly Vector3[] = [],
   ) {
     this.camera.far = Math.max(2000, 2000 * siteScale(site));
     this.controls = new OrbitControls(this.camera, canvas);
@@ -31,26 +46,39 @@ export class IslandCamera {
     const aspect = width / height,
       half = Math.max(170, 140 / aspect) * siteScale(this.site);
     this.aspect = aspect;
-    if (this.fitting) this.camera.zoom = aspect < 1 ? 0.95 : 1.2;
     Object.assign(this.camera, {
       left: -half * aspect,
       right: half * aspect,
       top: half,
       bottom: -half,
     });
+    if (this.fitting) this.fit();
     this.camera.updateProjectionMatrix();
     this.changed();
   }
+  // The usual first view, moved up and out as far as the tallest roof needs: a tower that
+  // stands on a small site would otherwise leave the screen at the top.
+  private fit(): void {
+    const usual = this.aspect < 1 ? FIT.upright : FIT.wide,
+      half = this.camera.top,
+      seen = half / usual,
+      ground = new Vector3(this.site.center[0], 0, this.site.center[1]);
+    let top = 0;
+    for (const roof of this.tops)
+      top = Math.max(top, (roof.clone().sub(ground).dot(SCREEN_UP) + ROOM) * 1.1);
+    const raised = Math.max(0, top - seen * 0.92) / 2,
+      lift = raised / SCREEN_UP.y;
+    this.camera.zoom = raised > 0 ? Math.max(this.controls.minZoom, half / (seen + raised)) : usual;
+    this.camera.position.y += lift - this.lift;
+    this.controls.target.y += lift - this.lift;
+    this.lift = lift;
+  }
   overview(): void {
     this.fitting = true;
-    const scale = siteScale(this.site);
-    this.camera.position.set(
-      this.site.center[0] + 290 * scale,
-      285 * scale,
-      this.site.center[1] + 360 * scale,
-    );
+    this.lift = 0;
     this.controls.target.set(this.site.center[0], 0, this.site.center[1]);
-    this.camera.zoom = this.aspect < 1 ? 0.95 : 1.2;
+    this.camera.position.copy(this.controls.target).addScaledVector(FROM, siteScale(this.site));
+    this.fit();
     this.update();
   }
   top(): void {

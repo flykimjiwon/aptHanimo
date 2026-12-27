@@ -91,6 +91,17 @@
 .v-destinations strong + span {
   font-size: 14px;
   color: var(--v-muted);
+  word-break: keep-all;
+}
+.v-caution {
+  display: block;
+  margin-top: 4px;
+  padding-left: 8px;
+  border-left: 3px solid var(--v-coral);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--v-ink);
+  word-break: keep-all;
 }
 .v-minutes {
   font-weight: 700;

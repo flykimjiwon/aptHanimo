@@ -23,7 +23,12 @@ export type Destination = {
   // True when the walk ends on the nearest mapped street, not at a door.
   readonly nearby: boolean;
   readonly walk: StreetWalk;
+  // Metres of the walk if main roads were crossed at the nearest corner, given when the mapped
+  // crossings lead a long way round: a crossing may be missing from the map.
+  readonly shortcut: number | null;
 };
+// A way round this much longer than the way straight over is worth telling.
+const ROUND = { metres: 100, share: 0.25 } as const;
 
 // Links the place where people stand to the streets around it. Gates are not in the data, so
 // the way out is the island's own walkable ground up to the nearest mapped ways.
@@ -42,7 +47,9 @@ export function streetStarts(
       continue;
     if (away < 2) return [{ node, points: [position], metres: away }];
     const door = navigation.passable(p, "walk") ? p : navigation.nearestPassable(p, "walk", 16),
-      path = door ? navigation.path(position, door, "walk") : null;
+      // The last steps from the complex's ground to the street do not lead through a building.
+      open = door !== null && !graph.walls.between(door, p),
+      path = door && open ? navigation.path(position, door, "walk") : null;
     // Looking for a way is slow, so the surroundings of a place without one are left out too.
     if (!path) {
       if (door) tried.push({ at: p, apart: 20 });
@@ -53,9 +60,9 @@ export function streetStarts(
         return !last || Math.hypot(point[0] - last[0], point[1] - last[1]) > 0.05;
       }),
       start = { node, points, metres: points.length > 1 ? new Trail(points).length : 0 },
-      open = graph.over(points) < 8;
-    tried.push({ at: p, apart: open ? 45 : 6 });
-    (open ? starts : spare).push(start);
+      quiet = graph.over(points) < 8;
+    tried.push({ at: p, apart: quiet ? 45 : 6 });
+    (quiet ? starts : spare).push(start);
     if (starts.length >= 8 || starts.length + spare.length >= 14) break;
   }
   if (starts.length > 0) return starts;
@@ -72,11 +79,13 @@ function kindOf(id: string): DestinationKind | null {
   return base === "home" ? null : "school";
 }
 
+// `direct` are the ways of the same people if they walked straight over every road.
 export function destinations(
   world: SpatialWorld,
   transit: WorldTransit,
   reach: StreetReach,
   roads: RoadMap,
+  direct: StreetReach | null = null,
 ): Destination[] {
   const out: Destination[] = [];
   const add = (
@@ -85,15 +94,20 @@ export function destinations(
     name: string,
     position: XY,
   ): Destination | null => {
-    const walk = reach.to(position, kind === "subway" || kind === "bus" ? 25 : 6, SHORT[kind] ?? 0);
+    const beside = kind === "subway" || kind === "bus" ? 25 : 6,
+      walk = reach.to(position, beside, SHORT[kind] ?? 0);
     // A walk that ends far from its destination would be misleading.
     if (!walk || walk.gap > 120) return null;
+    const over = direct?.to(position, beside, SHORT[kind] ?? 0) ?? null,
+      saved = over && over.gap <= walk.gap + 10 ? walk.metres - over.metres : 0;
     return {
       id,
       kind,
       name,
       nearby: walk.gap > 25 || (walk.gap > 6 && kind !== "subway" && kind !== "bus"),
       walk,
+      shortcut:
+        over && saved >= ROUND.metres && saved >= walk.metres * ROUND.share ? over.metres : null,
     };
   };
   const closest = (items: (Destination | null)[]): Destination[] =>

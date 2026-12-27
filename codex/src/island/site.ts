@@ -130,20 +130,18 @@ export class IslandNavigation extends SpatialNavigation {
     private readonly source: SpatialWorld,
     readonly site: IslandSite = XI_SITE,
   ) {
-    super({
-      ...source,
-      bounds: site.bounds,
-      buildings: source.buildings.filter((b) => b.kind === "core"),
-    });
-    this.obstacles = source.buildings
-      .filter((b) => b.kind === "core")
-      .map((b) => ({
-        ring: b.ring,
-        minX: Math.min(...b.ring.map((p) => p[0])) - 4,
-        maxX: Math.max(...b.ring.map((p) => p[0])) + 4,
-        minZ: Math.min(...b.ring.map((p) => p[1])) - 4,
-        maxZ: Math.max(...b.ring.map((p) => p[1])) + 4,
-      }));
+    // The buildings of the complex, and whatever else stands on its ground: shops, a nursery.
+    const standing = source.buildings.filter(
+      (b) => b.kind === "core" || b.ring.some((p) => insideRing(p, site.ring)),
+    );
+    super({ ...source, bounds: site.bounds, buildings: standing });
+    this.obstacles = standing.map((b) => ({
+      ring: b.ring,
+      minX: Math.min(...b.ring.map((p) => p[0])) - 4,
+      maxX: Math.max(...b.ring.map((p) => p[0])) + 4,
+      minZ: Math.min(...b.ring.map((p) => p[1])) - 4,
+      maxZ: Math.max(...b.ring.map((p) => p[1])) + 4,
+    }));
   }
   override passable(point: XY, mode: Mode): boolean {
     return (

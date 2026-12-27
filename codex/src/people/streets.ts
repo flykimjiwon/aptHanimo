@@ -26,6 +26,11 @@ export type StreetWalk = {
   readonly metres: number;
   readonly climb: number;
   readonly steps: number;
+  // Mapped crossings on the way, how many of them have signals, and the main roads that are
+  // walked over where the map shows no crossing.
+  readonly crossings: number;
+  readonly signals: number;
+  readonly bare: number;
   // How far the last mapped way is from the destination point.
   readonly gap: number;
   readonly target: XY;
@@ -41,13 +46,21 @@ const STATION = 6,
 const JOIN = 8;
 // Steps count as a long detour for wheels, so they are used only when nothing else connects.
 const STEPS_PENALTY = 40;
-// The detour people accept to avoid walking over a road without a crossing. Alleys are simply
-// walked over; main roads only where the map has no crossing anywhere near.
+// Roads this wide are crossed only at a corner where the map shows no crossing, and the widest
+// only when the way round is very long.
+const MAIN = 10,
+  HIGHWAY = 14;
+// From this width on, a road walked over without a mapped crossing is told to the user.
+export const WIDE = 8;
+// The detour people accept to avoid walking over a road without a mapped crossing: alleys and
+// residential streets are simply walked over, main roads only where little else leads across.
 export const detour = (width: number): number =>
-  width <= 0 ? 0 : width < 6 ? 6 : width < 8 ? 40 : width < 10 ? 120 : 300;
-// Away from a corner people cross even an alley a little less readily.
+  width <= 0 ? 0 : width <= 6 ? 6 : width < MAIN ? 120 : width < HIGHWAY ? 300 : 1000;
+// Away from a corner people cross a little less readily.
 const MID_BLOCK = 12;
-
+// How roads without a mapped crossing are treated: `careful` never walks over one that is not an
+// alley, `direct` walks over any of them at once, as if every corner had a crossing.
+export type Manner = "usual" | "careful" | "direct";
 class Heap {
   private readonly items: { readonly cost: number; readonly node: number }[] = [];
   push(cost: number, node: number): void {
@@ -143,6 +156,9 @@ export class StreetReach {
       metres: new Trail(line.points).length,
       climb: climbAlong(this.graph.world, line.points),
       steps: line.steps,
+      crossings: line.crossings.length,
+      signals: line.crossings.filter(({ crossing }) => crossing.signals).length,
+      bare: line.bare,
       gap,
       target,
       trail: () => this.graph.trail(line),
@@ -156,6 +172,7 @@ class Line {
   readonly crossings: { readonly at: number; readonly crossing: Crossing }[] = [];
   readonly openings: XY[] = [];
   steps = 0;
+  bare = 0;
   push(p: XY): void {
     const last = this.points.at(-1);
     if (!last || Math.hypot(last[0] - p[0], last[1] - p[1]) > 0.05) this.points.push(p);
@@ -190,25 +207,36 @@ class Line {
   }
 }
 
+type Laid = { readonly crossing: Crossing; readonly ends: readonly [number, number] };
 type Chain = {
   readonly path: SpatialPath;
   readonly sides: (number | null)[][];
   readonly marks: number[];
 };
+const spot = (p: XY): string => `${p[0].toFixed(1)}:${p[1].toFixed(1)}`;
 
 // Where people can walk: both pavements of every mapped road, the mapped paths, and the mapped
 // crossings between them. Pavements are not in the data for most streets; they are assumed
 // beside the drawn road, and the way around a building that stands closer than that.
+// Ways are joined only where the map joins them: two ways that merely pass close to each other
+// may have a wall or a level between them.
 export class StreetGraph {
   readonly nodes: XY[] = [];
   readonly roads: RoadMap;
   readonly walls: Walls;
   private readonly edges: Edge[][] = [];
   private readonly chainOf: number[] = [];
+  // The mapped way a chain of nodes belongs to, by its number; none for the kerbs of a crossing.
+  private readonly pathOf: number[] = [];
   private readonly cells = new Map<number, number[]>();
   private readonly main = new Set<number>();
   private readonly group: number[] = [];
-  private chains = 0;
+  // Points that two mapped ways have in common, by the pair of their numbers.
+  private readonly meets = new Map<number, XY[]>();
+  private readonly byWay = new Map<string, number[]>();
+  // For each way, its points shared with a different way: corners and junctions.
+  private readonly corners: XY[][];
+  private readonly ways: readonly string[];
   constructor(
     readonly world: SpatialWorld,
     crossings: readonly Crossing[] = [],
@@ -216,20 +244,105 @@ export class StreetGraph {
   ) {
     this.roads = roads ?? new RoadMap(world);
     this.walls = new Walls(world);
-    const chains = world.paths.flatMap((path) => this.lay(path) ?? []);
-    for (const crossing of crossings) this.cross(crossing);
+    const { paths } = world,
+      shared = new Map<string, { readonly at: XY; readonly paths: number[] }>();
+    this.ways = paths.map((path) => wayOf(path.id));
+    this.corners = paths.map(() => []);
+    paths.forEach((path, i) => {
+      const way = this.ways[i] ?? "",
+        same = this.byWay.get(way);
+      if (same) same.push(i);
+      else this.byWay.set(way, [i]);
+      for (const at of path.points) {
+        const known = shared.get(spot(at));
+        if (!known) shared.set(spot(at), { at, paths: [i] });
+        else if (!known.paths.includes(i)) known.paths.push(i);
+      }
+    });
+    for (const { at, paths: here } of shared.values())
+      for (const a of here)
+        for (const b of here) {
+          if (a >= b) continue;
+          const pair = a * paths.length + b,
+            list = this.meets.get(pair);
+          if (list) list.push(at);
+          else this.meets.set(pair, [at]);
+          if (this.ways[a] === this.ways[b]) continue;
+          this.corners[a]?.push(at);
+          this.corners[b]?.push(at);
+        }
+    // Where a road ends, on the map at least, people walk round its end.
+    paths.forEach((path, i) => {
+      const [first, last] = [path.points[0], path.points.at(-1)];
+      if (path.kind === "road" && first && last) this.corners[i]?.push(first, last);
+    });
+    const chains = paths.flatMap((path, i) => this.lay(path, i) ?? []),
+      laid = crossings.flatMap((crossing) => this.cross(crossing) ?? []);
     this.join();
     this.repair(chains);
+    this.stripe(laid);
     // Only the largest connected network is used; short pieces cut off by the map edge are not.
+    const part = new Int32Array(this.nodes.length).fill(-1);
+    let largest = -1,
+      most = 0;
+    for (let i = 0; i < part.length; i++) {
+      if ((part[i] ?? 0) >= 0) continue;
+      const queue = [i];
+      part[i] = i;
+      for (let at = queue.pop(); at !== undefined; at = queue.pop())
+        for (const edge of this.edges[at] ?? [])
+          if (Number.isFinite(edge.extra) && (part[edge.to] ?? 0) < 0) {
+            part[edge.to] = i;
+            queue.push(edge.to);
+          }
+    }
     const sizes = new Map<number, number>();
-    this.nodes.forEach((_, i) => {
-      const root = this.root(i);
-      sizes.set(root, (sizes.get(root) ?? 0) + 1);
+    for (const id of part) {
+      const size = (sizes.get(id) ?? 0) + 1;
+      sizes.set(id, size);
+      if (size > most) {
+        most = size;
+        largest = id;
+      }
+    }
+    part.forEach((id, i) => {
+      if (id === largest) this.main.add(i);
     });
-    const largest = [...sizes].sort((a, b) => b[1] - a[1])[0]?.[0];
-    this.nodes.forEach((_, i) => {
-      if (this.root(i) === largest) this.main.add(i);
-    });
+  }
+  // Whether two mapped ways have a point in common within `reach` metres of a place.
+  private joined(a: number, b: number, near: XY, reach: number): boolean {
+    if (a === b) return true;
+    if (a < 0 || b < 0) return false;
+    const pair = Math.min(a, b) * this.world.paths.length + Math.max(a, b);
+    return (
+      this.meets.get(pair)?.some((p) => Math.hypot(p[0] - near[0], p[1] - near[1]) <= reach) ??
+      false
+    );
+  }
+  // The roads whose asphalt lies between two points, with their widths.
+  private asphalt(a: XY, b: XY): Map<string, number> {
+    const count = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]))),
+      ways = new Map<string, number>();
+    for (let i = 1; i < count; i++)
+      for (const { way, width } of this.roads.under([
+        a[0] + ((b[0] - a[0]) * i) / count,
+        a[1] + ((b[1] - a[1]) * i) / count,
+      ]))
+        ways.set(way, Math.max(width, ways.get(way) ?? 0));
+    return ways;
+  }
+  // Width of the widest road that is walked over on the ground between two points of a way.
+  // A road that has no point in common with the way passes above or below it.
+  private ground(path: number, a: XY, b: XY): number {
+    const mid: XY = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+      reach = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + 12;
+    let widest = 0;
+    for (const [way, width] of this.asphalt(a, b)) {
+      if (way === this.ways[path] || width <= widest) continue;
+      if (this.byWay.get(way)?.some((other) => this.joined(path, other, mid, reach + width)))
+        widest = width;
+    }
+    return widest;
   }
   private root(i: number): number {
     let at = i;
@@ -242,6 +355,9 @@ export class StreetGraph {
   }
   private cell(x: number, z: number): number {
     return (Math.floor(x / 20) + 2048) * 4096 + Math.floor(z / 20) + 2048;
+  }
+  private chain(path: number): number {
+    return this.pathOf.push(path) - 1;
   }
   private node(p: XY, chain: number): number {
     const id = this.nodes.push(p) - 1,
@@ -286,31 +402,35 @@ export class StreetGraph {
   over(line: readonly XY[]): number {
     return line.reduce((widest, p, i) => Math.max(widest, this.between(line[i - 1] ?? p, p)), 0);
   }
-  // The points of one mapped way: two pavements for a road, one line for anything else.
-  private lay(path: SpatialPath): Chain | null {
+  // The points of one mapped way: two pavements for a road, the mapped line for anything else.
+  private lay(path: SpatialPath, index: number): Chain | null {
     if (path.points.length < 2) return null;
     const trail = new Trail(path.points);
     if (trail.length < 0.5) return null;
     const road = path.kind === "road",
-      way = wayOf(path.id),
+      way = this.ways[index] ?? "",
       half = path.width / 2,
       count = Math.max(1, Math.ceil(trail.length / (road ? STATION : STATION_PATH))),
       steps = path.kind === "steps" ? path.id : "",
       sides: (number | null)[][] = road ? [[], []] : [[]],
-      marks: number[] = [];
+      marks: number[] = [],
+      centre: XY[] = [];
     // Beside the road, closer where a building leaves less room, and on its edge where one
     // leaves none: how wide roads are drawn is an estimate.
     const offsets = [KERB, 1.2, 0.7, -0.5, ...(half <= 3 ? [0.3 - half] : [])].map(
       (extra) => half + extra,
     );
     sides.forEach((side, k) => {
-      const chain = this.chains++;
+      const chain = this.chain(index);
       for (let i = 0; i <= count; i++) {
         const { x, z, heading } = trail.at((trail.length * i) / count);
-        if (k === 0) marks.push((trail.length * i) / count);
-        let found: XY | null = null;
-        if (!road) found = this.roads.widthAt([x, z]) > 0 ? null : [x, z];
-        else
+        if (k === 0) {
+          marks.push((trail.length * i) / count);
+          centre.push([x, z]);
+        }
+        // A mapped path is walked where it is mapped, over a road as well.
+        let found: XY | null = road ? null : [x, z];
+        if (road)
           for (const offset of offsets) {
             const out = k === 0 ? offset : -offset,
               p: XY = [x - Math.cos(heading) * out, z + Math.sin(heading) * out];
@@ -325,11 +445,11 @@ export class StreetGraph {
     });
     // A short link that lies on other roads' asphalt all along still connects what it connects.
     if (sides.every((side) => side.every((id) => id === null))) {
-      const chain = this.chains++,
+      const chain = this.chain(index),
         only: (number | null)[] = sides[0] ?? [];
       for (const i of [0, count]) {
-        const { x, z } = trail.at((trail.length * i) / count);
-        only[i] = this.node([x, z], chain);
+        const p = centre[i];
+        if (p) only[i] = this.node(p, chain);
       }
     }
     for (const side of sides) {
@@ -338,25 +458,48 @@ export class StreetGraph {
         if (id === null) return;
         const before = last >= 0 ? side[last] : null;
         if (typeof before === "number") {
-          const over =
-            i - last > 1 ? this.between(this.nodes[before] ?? [0, 0], this.nodes[id] ?? [0, 0]) : 0;
-          this.link(before, id, { steps, over, extra: detour(over) });
+          const a = this.nodes[before] ?? [0, 0],
+            b = this.nodes[id] ?? [0, 0];
+          if (road) {
+            // Past the mouth of a side road, or over the road that is crossed at a corner.
+            const over = i - last > 1 ? this.ground(index, a, b) : 0;
+            this.link(before, id, { steps, over, extra: detour(over) });
+          } else this.link(before, id, { steps });
         }
         last = i;
       });
     }
-    const [right = [], left = []] = sides;
+    // A way that ends where it began is a loop.
+    const first = path.points[0],
+      end = path.points.at(-1);
+    if (first && end && count > 2 && Math.hypot(first[0] - end[0], first[1] - end[1]) < 0.2)
+      for (const side of sides) {
+        const a = side.find((id) => id !== null),
+          b = side[side.length - 1 - [...side].reverse().findIndex((id) => id !== null)];
+        if (typeof a !== "number" || typeof b !== "number") continue;
+        const over = road ? this.ground(index, this.nodes[a] ?? first, this.nodes[b] ?? first) : 0;
+        this.link(a, b, { steps, over, extra: detour(over) });
+      }
+    if (!road) return { path, sides, marks };
+    const [right = [], left = []] = sides,
+      corners = this.corners[index] ?? [];
     right.forEach((id, i) => {
-      const other = left[i];
-      if (typeof id === "number" && typeof other === "number")
-        this.link(id, other, { over: path.width, extra: detour(path.width) + MID_BLOCK });
+      const other = left[i],
+        at = centre[i];
+      if (typeof id !== "number" || typeof other !== "number" || !at) return;
+      const corner = corners.some((p) => Math.hypot(p[0] - at[0], p[1] - at[1]) < half + 10);
+      if (path.width < MAIN || corner)
+        this.link(id, other, {
+          over: path.width,
+          extra: detour(path.width) + (corner ? 0 : MID_BLOCK),
+        });
     });
     return { path, sides, marks };
   }
-  // A mapped crossing, from kerb to kerb.
-  private cross(crossing: Crossing): void {
+  // A mapped crossing, from kerb to kerb. It leads onto whatever is walked beside its ends.
+  private cross(crossing: Crossing): Laid | null {
     const { center, road, reach } = crossing;
-    if (!reach) return;
+    if (!reach) return null;
     const kerbs = [reach[0], -reach[1]].map((edge): XY | null => {
         for (const extra of [KERB, 1.2, 0.8, 0.5]) {
           const off = edge + extra * Math.sign(edge),
@@ -366,35 +509,77 @@ export class StreetGraph {
         return null;
       }),
       [a, b] = kerbs;
-    if (!a || !b) return;
-    const ids = [this.node(a, this.chains++), this.node(b, this.chains++)] as const;
-    this.link(ids[0], ids[1], { crossing });
-    for (const id of ids)
-      for (const [other, metres] of this.within(this.nodes[id] ?? a, JOIN)) {
-        if (metres < 0.01 || ids.includes(other)) continue;
-        const over = this.between(this.nodes[id] ?? a, this.nodes[other] ?? b);
-        if (over === 0) this.link(id, other);
+    if (!a || !b) return null;
+    const ends = [this.node(a, this.chain(-1)), this.node(b, this.chain(-1))] as const;
+    this.link(ends[0], ends[1], { crossing });
+    for (const id of ends) {
+      const p = this.nodes[id] ?? a;
+      for (const [other, metres] of this.within(p, JOIN)) {
+        const q = this.nodes[other];
+        if (!q || metres < 0.01 || ends.includes(other)) continue;
+        if (this.roads.widthAt(q) > 0 || this.between(p, q) > 0 || this.walls.between(p, q))
+          continue;
+        this.link(id, other);
       }
+    }
+    return { crossing, ends };
   }
-  // Pavements and paths that come close to each other are walked across to one another.
+  // Many crossings are on the map twice: as a point on the road and as a path over it. People
+  // take the crossing, where they wait for the lights, so the path is not walked there.
+  private stripe(laid: readonly Laid[]): void {
+    for (const { crossing, ends } of laid) {
+      const { center, road, reach, depth } = crossing;
+      // A crossing that leads nowhere on one side replaces nothing.
+      if (!reach || ends.some((id) => (this.edges[id]?.length ?? 0) < 2)) continue;
+      for (const [node] of this.within(center, Math.max(...reach) + depth + 4)) {
+        const p = this.nodes[node],
+          path = this.world.paths[this.pathOf[this.chainOf[node] ?? -1] ?? -1];
+        if (!p || !path || path.kind === "road" || this.roads.widthAt(p) === 0) continue;
+        const x = p[0] - center[0],
+          z = p[1] - center[1],
+          along = x * road.along[0] + z * road.along[1],
+          out = x * road.right[0] + z * road.right[1];
+        if (Math.abs(along) > depth / 2 + 4 || out > reach[0] + 0.5 || out < -reach[1] - 0.5)
+          continue;
+        for (const edge of this.edges[node] ?? []) {
+          this.close(node, edge.to);
+          this.close(edge.to, node);
+        }
+      }
+    }
+  }
+  private close(from: number, to: number): void {
+    this.edges[from] = (this.edges[from] ?? []).map((edge) =>
+      edge.to === to ? { ...edge, extra: Infinity } : edge,
+    );
+  }
+  // Pavements and paths of ways that the map joins are walked across to one another where they
+  // come close, as around a corner.
   private join(): void {
     const seen = new Set<number>(),
-      size = this.nodes.length;
+      size = this.nodes.length,
+      { paths } = this.world;
     for (let a = 0; a < size; a++) {
-      const p = this.nodes[a];
-      if (!p) continue;
+      const p = this.nodes[a],
+        own = this.pathOf[this.chainOf[a] ?? -1] ?? -1;
+      if (!p || own < 0) continue;
       const nearest = new Map<number, [node: number, metres: number]>();
       for (const [b, metres] of this.within(p, JOIN)) {
         const chain = this.chainOf[b] ?? -1;
-        if (chain === this.chainOf[a]) continue;
+        if (chain === this.chainOf[a] || (this.pathOf[chain] ?? -1) < 0) continue;
         if (metres < (nearest.get(chain)?.[1] ?? Infinity)) nearest.set(chain, [b, metres]);
       }
       for (const [b] of nearest.values()) {
         const pair = Math.min(a, b) * size + Math.max(a, b),
-          q = this.nodes[b];
+          q = this.nodes[b],
+          other = this.pathOf[this.chainOf[b] ?? -1] ?? -1;
         if (!q || seen.has(pair)) continue;
         seen.add(pair);
-        if (this.walls.blocked([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], 0.1)) continue;
+        const mid: XY = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2],
+          room = ((paths[own]?.width ?? 0) + (paths[other]?.width ?? 0)) / 2 + JOIN + 6;
+        // The two pavements of one road are joined where that road may be crossed, not here.
+        if (own === other || !this.joined(own, other, mid, room)) continue;
+        if (this.walls.blocked(mid, 0.1)) continue;
         const over = this.between(p, q);
         this.link(a, b, { over, extra: detour(over) });
       }
@@ -408,18 +593,17 @@ export class StreetGraph {
       path.points.forEach((p, i) => {
         const last = path.points[i - 1];
         if (last) metres += Math.hypot(p[0] - last[0], p[1] - last[1]);
-        const spot = Math.round((metres / (marks.at(-1) || 1)) * (marks.length - 1)),
-          key = `${p[0].toFixed(1)}:${p[1].toFixed(1)}`,
-          ids = shared.get(key) ?? [];
+        const place = Math.round((metres / (marks.at(-1) || 1)) * (marks.length - 1)),
+          ids = shared.get(spot(p)) ?? [];
         for (const side of sides) {
           for (let k = 0; k < marks.length; k++) {
-            const id = side[spot - k] ?? side[spot + k];
+            const id = side[place - k] ?? side[place + k];
             if (typeof id !== "number") continue;
             ids.push(id);
             break;
           }
         }
-        shared.set(key, ids);
+        shared.set(spot(p), ids);
       });
     }
     for (const ids of shared.values()) {
@@ -455,13 +639,12 @@ export class StreetGraph {
   exits(node: number): readonly Edge[] {
     return this.edges[node] ?? [];
   }
-  // Ways to everything within `limit` metres. `careful` never walks over a wider road except on
-  // a mapped crossing.
+  // Ways to everything within `limit` metres.
   reach(
     starts: readonly StreetStart[],
     avoidSteps: boolean,
     limit = Infinity,
-    careful = false,
+    manner: Manner = "usual",
   ): StreetReach {
     const cost = new Float64Array(this.nodes.length).fill(Infinity),
       from = new Int32Array(this.nodes.length).fill(-1),
@@ -476,9 +659,9 @@ export class StreetGraph {
     for (let top = heap.pop(); top; top = heap.pop()) {
       if (top.cost > (cost[top.node] ?? 0)) continue;
       for (const edge of this.edges[top.node] ?? []) {
-        if (careful && edge.over >= 6) continue;
-        const next =
-          top.cost + edge.extra + edge.metres * (avoidSteps && edge.steps ? STEPS_PENALTY : 1);
+        if (manner === "careful" && edge.over >= 6) continue;
+        const extra = manner === "direct" && edge.over > 0 ? 0 : edge.extra,
+          next = top.cost + extra + edge.metres * (avoidSteps && edge.steps ? STEPS_PENALTY : 1);
         if (next < (cost[edge.to] ?? 0) && next <= limit) {
           cost[edge.to] = next;
           from[edge.to] = top.node;
@@ -501,8 +684,10 @@ export class StreetGraph {
       flight = edge?.steps ?? "";
       if (edge?.crossing)
         line.crossings.push({ at: line.points.length - 1, crossing: edge.crossing });
-      else if (edge && edge.over > 0 && last)
+      else if (edge && edge.over > 0 && last) {
         line.openings.push([(last[0] + p[0]) / 2, (last[1] + p[1]) / 2]);
+        if (edge.over >= WIDE) line.bare++;
+      }
       line.push(p);
     });
     return line;

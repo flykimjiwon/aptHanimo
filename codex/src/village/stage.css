@@ -40,6 +40,24 @@
   font-weight: 800;
   filter: drop-shadow(0 2px 4px #172c2514);
 }
+/* A building the map gives no number: a plain dot, still a button. */
+.island-number[data-name="none"] {
+  background: radial-gradient(circle, #fffef9 0 22%, #315c4666 24% 28%, transparent 30%);
+}
+/* A building with a name in place of a number. */
+.island-number[data-name="name"] {
+  width: auto;
+  min-width: 44px;
+  max-width: 132px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 12px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #fffef9;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .island-number:hover,
 .island-number[aria-pressed="true"] {
   background: var(--v-wash);
@@ -135,4 +153,26 @@
   height: 30px;
   min-height: 30px;
   font-size: 9px;
+}
+[data-dense="true"] > .island-number[data-name="name"] {
+  width: auto;
+  height: 22px;
+  min-height: 22px;
+  padding: 0 8px;
+}
+/* On a narrow screen the badges are small as well, and only those with room are shown. */
+@media (max-width: 699px) {
+  .island-number {
+    width: 30px;
+    height: 30px;
+    min-height: 30px;
+    font-size: 9px;
+  }
+  .island-number[data-name="name"] {
+    width: auto;
+    max-width: 96px;
+    height: 22px;
+    min-height: 22px;
+    padding: 0 8px;
+  }
 }

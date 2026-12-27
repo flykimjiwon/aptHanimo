@@ -11,20 +11,35 @@ export function walksMarkup(): string {
     (id) =>
       `<button type="button" data-walkers="${id}" aria-pressed="false"><img src="/models/people/party-${id}.webp" width="72" height="72" alt="" loading="lazy">${partyLabel(id)}</button>`,
   ).join("");
-  return `<section class="v-walks" aria-labelledby="v-walks-title"><h2 id="v-walks-title">누구와 어디까지 걸어볼까요?</h2><div class="v-party" role="group" aria-label="함께 걷는 사람">${faces}</div><div id="v-trip" class="v-trip" hidden><p><strong id="v-trip-name"></strong><span id="v-trip-left"></span></p><div class="v-trip-bar" aria-hidden="true"><span id="v-trip-done"></span></div><div class="v-trip-controls"><div class="v-rate" role="group" aria-label="보는 속도">${RATES.map((rate) => `<button type="button" data-rate="${rate}" aria-pressed="false">${rate}배속</button>`).join("")}</div><button type="button" data-action="trip-end">단지로 돌아오기</button></div></div><ul id="v-destinations" class="v-destinations" aria-label="걸어갈 곳"></ul><p class="v-walks-note">지도에 그려진 길을 따라, 큰길은 지도에 있는 횡단보도로 건너며 잰 거리예요. 시간은 <span id="v-speed"></span> 걷는다고 보고 오르막을 더한 추정이고, 신호 대기와 단지 출입구 위치는 들어 있지 않아요.</p></section>`;
+  return `<section class="v-walks" aria-labelledby="v-walks-title"><h2 id="v-walks-title">누구와 어디까지 걸어볼까요?</h2><div class="v-party" role="group" aria-label="함께 걷는 사람">${faces}</div><div id="v-trip" class="v-trip" hidden><p><strong id="v-trip-name"></strong><span id="v-trip-left"></span></p><div class="v-trip-bar" aria-hidden="true"><span id="v-trip-done"></span></div><div class="v-trip-controls"><div class="v-rate" role="group" aria-label="보는 속도">${RATES.map((rate) => `<button type="button" data-rate="${rate}" aria-pressed="false">${rate}배속</button>`).join("")}</div><button type="button" data-action="trip-end">단지로 돌아오기</button></div></div><ul id="v-destinations" class="v-destinations" aria-label="걸어갈 곳"></ul><p class="v-walks-note">지도에 그려진 길을 따라, 큰길은 지도에 있는 횡단보도로 건너며 잰 거리예요. 횡단보도가 지도에 빠져 있을 수 있어서, 그래 보이는 길에는 따로 적어 두었으니 현장에서 확인해 보세요. 시간은 <span id="v-speed"></span> 걷는다고 보고 오르막을 더한 추정이고, 신호 대기와 단지 출입구 위치는 들어 있지 않아요.</p></section>`;
 }
 
 const metres = (value: number): string =>
   value < 1000 ? `${Math.round(value / 10) * 10}m` : `${(value / 1000).toFixed(1)}km`;
 
 export function describeWalk(item: Destination): string {
+  const { walk } = item;
   return [
-    metres(item.walk.metres),
-    item.walk.climb >= 5 ? `오르막 ${Math.round(item.walk.climb)}m` : "거의 평지",
-    item.walk.steps > 0 ? `계단 ${item.walk.steps}곳` : "",
+    metres(walk.metres),
+    walk.climb >= 5 ? `오르막 ${Math.round(walk.climb)}m` : "거의 평지",
+    walk.steps > 0 ? `계단 ${walk.steps}곳` : "",
+    walk.crossings > 0 ? `횡단보도 ${walk.crossings}곳` : "",
+    walk.signals > 0 ? `신호등 ${walk.signals}곳` : "",
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+// What the map cannot settle about a walk: a crossing that is not drawn may still be there.
+export function cautionWalk(item: Destination): string {
+  return [
+    item.shortcut === null
+      ? ""
+      : `가까운 횡단보도가 지도에 없어 돌아가요. 바로 건너면 ${metres(item.shortcut)}쯤이에요.`,
+    item.walk.bare > 0 ? `횡단보도가 지도에 없는 큰길을 ${item.walk.bare}번 건너요.` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 function row(item: Destination, speed: number): HTMLLIElement {
@@ -43,6 +58,13 @@ function row(item: Destination, speed: number): HTMLLIElement {
   name.textContent = item.nearby ? `${item.name} 근처` : item.name;
   detail.textContent = describeWalk(item);
   text.append(name, detail);
+  const caution = cautionWalk(item);
+  if (caution) {
+    const note = document.createElement("span");
+    note.className = "v-caution";
+    note.textContent = caution;
+    text.append(note);
+  }
   time.className = "v-minutes";
   time.textContent = `약 ${walkMinutes(item.walk.metres, item.walk.climb, speed)}분`;
   button.append(kind, text, time);

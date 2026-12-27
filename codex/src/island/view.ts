@@ -10,6 +10,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { disposeGroup } from "../scene/materials";
+import { buildingLabel } from "../spatial/names";
 import type { SpatialWorld } from "../spatial/types";
 import type { Streets } from "../street/streetscape";
 import type { IslandActor } from "./actor";
@@ -44,6 +45,13 @@ export type IslandViewOptions = {
 export type IslandCrowd = {
   animated(reduced: boolean): boolean;
   update(delta: number, reduced: boolean): void;
+};
+
+type Badge = {
+  readonly button: HTMLButtonElement;
+  readonly x: number;
+  readonly y: number;
+  readonly depth: number;
 };
 
 export class IslandView {
@@ -131,18 +139,29 @@ export class IslandView {
       },
       draw: () => this.draw(),
     });
-    this.rig = new IslandCamera(this.renderer.domElement, () => this.render(), this.site);
+    const core = world.buildings.filter((b) => b.kind === "core");
+    this.rig = new IslandCamera(
+      this.renderer.domElement,
+      () => this.render(),
+      this.site,
+      core.map((b) => {
+        const c = buildingCenter(b);
+        return new Vector3(c[0], buildingBase(world, b) + b.height * HEIGHT_SCALE, c[1]);
+      }),
+    );
     this.atmosphere = new IslandAtmosphere(this.site);
     this.scene.add(this.atmosphere.group);
     this.walker = settings.walker ?? new IslandWalk(world);
     this.movement = new IslandInput(() => this.walker.active);
     this.scene.add(this.walker.group);
-    for (const b of world.buildings.filter((b) => b.kind === "core")) {
-      const button = document.createElement("button");
+    for (const b of core) {
+      const button = document.createElement("button"),
+        label = buildingLabel(b.name);
       button.type = "button";
       button.className = "island-number";
-      button.textContent = b.name.replace("동", "");
-      button.setAttribute("aria-label", `${button.textContent} 동 살펴보기`);
+      button.textContent = label.badge;
+      button.dataset.name = label.kind;
+      button.setAttribute("aria-label", `${label.full} 살펴보기`);
       button.dataset.building = b.id;
       this.labelHost.append(button);
       this.labels.set(b.id, button);
@@ -275,7 +294,8 @@ export class IslandView {
       for (const button of this.labels.values()) button.hidden = true;
       return;
     }
-    const { x: width, y: height } = this.viewport;
+    const { x: width, y: height } = this.viewport,
+      badges: Badge[] = [];
     for (const b of this.world.buildings.filter((b) => b.kind === "core")) {
       const c = buildingCenter(b),
         p = new Vector3(
@@ -284,12 +304,27 @@ export class IslandView {
           c[1],
         ).project(this.camera),
         button = this.labels.get(b.id);
-      if (button) {
-        button.style.left = `${((p.x + 1) * width) / 2}px`;
-        button.style.top = `${((1 - p.y) * height) / 2}px`;
-        button.hidden =
-          !this.labelsVisible || p.z > 1 || Math.abs(p.x) > 0.95 || Math.abs(p.y) > 0.95;
-      }
+      if (!button) continue;
+      if (p.z > 1 || Math.abs(p.x) > 0.95 || Math.abs(p.y) > 0.95) button.hidden = true;
+      else
+        badges.push({
+          button,
+          x: ((p.x + 1) * width) / 2,
+          y: ((1 - p.y) * height) / 2,
+          depth: button.getAttribute("aria-pressed") === "true" ? -Infinity : p.z,
+        });
+    }
+    // Badges that would cover each other give way to the one in front; zooming in parts them.
+    const room = this.labels.size > 20 || width < 700 ? 26 : 38,
+      shown: Badge[] = [];
+    for (const badge of badges.sort((a, b) => a.depth - b.depth)) {
+      badge.button.hidden = shown.some(
+        (other) => Math.hypot(other.x - badge.x, other.y - badge.y) < room,
+      );
+      if (badge.button.hidden) continue;
+      badge.button.style.left = `${badge.x}px`;
+      badge.button.style.top = `${badge.y}px`;
+      shown.push(badge);
     }
   }
   dispose(): void {

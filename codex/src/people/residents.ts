@@ -100,7 +100,7 @@ export class Residents {
     start: number,
     heading: number | null = null,
   ): { trail: Trail; end: number } | null {
-    const reach = this.graph.reach([{ node: start, points: [], metres: 0 }], false, 260, true),
+    const reach = this.graph.reach([{ node: start, points: [], metres: 0 }], false, 260, "careful"),
       ends: number[] = [];
     reach.cost.forEach((cost, node) => {
       if (cost >= 90 && Number.isFinite(cost)) ends.push(node);

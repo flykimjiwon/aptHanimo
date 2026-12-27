@@ -54,6 +54,14 @@ export class Walls {
     const wall = this.nearest(p);
     return wall !== null && (wall.inside || wall.metres < clearance);
   }
+  // True when a building stands on the straight line between two points.
+  between(a: XY, b: XY): boolean {
+    const count = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])));
+    for (let i = 0; i <= count; i++)
+      if (this.blocked([a[0] + ((b[0] - a[0]) * i) / count, a[1] + ((b[1] - a[1]) * i) / count], 0))
+        return true;
+    return false;
+  }
   // The point itself, or the closest place beside the wall that is in its way.
   clear(p: XY, clearance = 0.5): XY {
     const wall = this.nearest(p);

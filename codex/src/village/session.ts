@@ -15,6 +15,7 @@ import { Residents } from "../people/residents";
 import { StreetGraph } from "../people/streets";
 import { SurfaceIndex } from "../people/surface";
 import { NO_TRANSIT, type WorldTransit } from "../people/transit";
+import { buildingLabel } from "../spatial/names";
 import type { SpatialWorld, XY } from "../spatial/types";
 import { NO_STREET, type Street } from "../street/data";
 import { SignalLamps } from "../street/lamps";
@@ -106,7 +107,7 @@ export class VillageSession {
     const buildings = element("#v-building", HTMLSelectElement);
     buildings.replaceChildren(new Option("동 번호로 찾기", ""));
     for (const building of world.buildings.filter((b) => b.kind === "core"))
-      buildings.add(new Option(building.name, building.id));
+      buildings.add(new Option(buildingLabel(building.name).full, building.id));
     this.view.renderer.domElement.tabIndex = 0;
     bindPicking(
       this.view,
@@ -253,6 +254,7 @@ export class VillageSession {
         this.transit,
         this.graph.reach(starts, wheels),
         this.streets.roads,
+        this.graph.reach(starts, wheels, Infinity, "direct"),
       ),
     };
     return this.found.items;
@@ -363,7 +365,7 @@ export class VillageSession {
     element("#v-approach", HTMLButtonElement).hidden = false;
     for (const [key, button] of this.view.labels)
       button.setAttribute("aria-pressed", String(key === id));
-    const name = this.world.buildings.find((b) => b.id === id)?.name;
+    const name = buildingLabel(this.world.buildings.find((b) => b.id === id)?.name ?? "").full;
     markExplored(complexSchema.parse(this.world.id), "building");
     this.status.textContent = `${name} 위치를 보고 있어요. 주변 빈 공간으로 걸어갈 수도 있어요.`;
   }
@@ -432,8 +434,7 @@ export class VillageSession {
   }
   private frame(): void {
     // Building numbers sit on the roofs, which are cut away while someone is followed.
-    this.view.labelsVisible =
-      !this.view.following && (this.view.host.clientWidth >= 700 || this.view.camera.zoom >= 2);
+    this.view.labelsVisible = !this.view.following;
     // The way back ends at the starting point; the trip is over there.
     if (this.destination && this.actor.remaining === null) this.finishTrip();
     this.resizePeople();
