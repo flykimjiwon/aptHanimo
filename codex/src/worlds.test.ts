@@ -22,6 +22,7 @@ const prefs: Preferences = {
   complex: "xi",
   theme: "garden",
   walkers: "buddy",
+  look: "chibi",
   buddy: "round",
   species: "cat",
 };

@@ -6,6 +6,7 @@ import { RoadMap } from "../street/roads";
 import { Streets } from "../street/streetscape";
 import { siteFor } from "../village/sites";
 import { destinations, streetStarts } from "./destinations";
+import { LOOKS } from "./looks";
 import { manifestSchema } from "./models";
 import { PARTIES, PASSERS, partySpeed, walkMinutes } from "./parties";
 import { StreetGraph } from "./streets";
@@ -13,7 +14,13 @@ import { resample, rounded, Trail } from "./trail";
 import { NO_TRANSIT, transitSchema } from "./transit";
 
 const transit = transitSchema.parse(await Bun.file("public/worlds/transit.json").json());
-const people = manifestSchema.parse(await Bun.file("public/models/people/people.json").json());
+const looks = await Promise.all(
+  Object.entries(LOOKS).map(async ([look, { root }]) => ({
+    look,
+    folder: `public${root}`,
+    people: manifestSchema.parse(await Bun.file(`public${root}people.json`).json()),
+  })),
+);
 const EMPTY = {
   ...streetSchema.parse(await Bun.file("public/street/xi.json").json()),
   crossings: [],
@@ -115,14 +122,32 @@ test("walking time comes from the real distance, the assumed speed and the climb
   expect(walkMinutes(5, 0, 72)).toBe(1);
   expect(partySpeed("elders")).toBeLessThan(partySpeed("couple"));
 });
-test("every person in a group and on the street has a model and the clip they need", async () => {
+test("every person in a group and on the street has a model and the clip they need, in every look", async () => {
   const groups = [...Object.values(PARTIES).map((party) => party.members), ...PASSERS];
-  for (const member of groups.flat()) {
-    const { clips } = people[member.model] ?? { clips: [] };
-    // A stroller has wheels instead of steps.
-    if (member.model !== "stroller") expect(clips).toContain(member.gait);
-    expect(await Bun.file(`public/models/people/${member.model}.glb`).exists()).toBe(true);
+  for (const { folder, people } of looks) {
+    for (const member of groups.flat()) {
+      const { clips } = people[member.model] ?? { clips: [] };
+      // A stroller has wheels instead of steps.
+      if (member.model !== "stroller") expect(clips).toContain(member.gait);
+      expect(await Bun.file(`${folder}${member.model}.glb`).exists()).toBe(true);
+    }
+    // The stroller says where it stands against whoever pushes it, the dogs where the leash ends.
+    expect(people.stroller?.offset).toHaveLength(3);
+    expect(people.dog?.collar).toHaveLength(3);
+    expect(people.puppy?.collar).toHaveLength(3);
+    for (const id of Object.keys(PARTIES))
+      expect(await Bun.file(`${folder}party-${id}.webp`).exists()).toBe(true);
   }
+  // The looks are interchangeable: the same names with the same clips.
+  const [first, ...rest] = looks;
+  for (const other of rest)
+    expect(
+      Object.fromEntries(Object.entries(other.people).map(([name, info]) => [name, info.clips])),
+    ).toEqual(
+      Object.fromEntries(
+        Object.entries(first?.people ?? {}).map(([name, info]) => [name, info.clips]),
+      ),
+    );
   // No face appears twice among the passers-by.
   const seen = PASSERS.flat().map((member) => member.model);
   expect(new Set(seen).size).toBe(seen.length);

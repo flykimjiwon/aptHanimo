@@ -13,6 +13,7 @@ const prefs: Preferences = {
   complex: "xi",
   theme: "garden",
   walkers: "buddy",
+  look: "chibi",
   buddy: "round",
   species: "cat",
 };
@@ -155,19 +156,22 @@ test("invalid or legacy URL style values cannot enter unified preferences", () =
   expect(
     readPreferences(
       new URL(
-        "https://local.test/?complex=haiver&theme=dusk&walkers=elders&buddy=facet&species=dog",
+        "https://local.test/?complex=haiver&theme=dusk&walkers=elders&look=real&buddy=facet&species=dog",
       ),
     ),
   ).toEqual({
     complex: "haiver",
     theme: "dusk",
     walkers: "elders",
+    look: "real",
     buddy: "facet",
     species: "dog",
   });
   expect(
     readPreferences(
-      new URL("https://local.test/?complex=other&theme=bad&walkers=bad&buddy=bad&species=bad"),
+      new URL(
+        "https://local.test/?complex=other&theme=bad&walkers=bad&look=bad&buddy=bad&species=bad",
+      ),
     ),
   ).toEqual({ ...prefs, walkers: "couple" });
 });

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DEFAULT_LOOK, lookSchema } from "../people/looks";
 import { partySchema } from "../people/parties";
 import { worldIdSchema } from "../worlds";
 
@@ -21,6 +22,7 @@ export const preferenceSchema = z.object({
   theme: z.enum(["garden", "clay", "dusk"]).catch("garden"),
   // `party` in the address already belongs to the older life-zone map.
   walkers: partySchema.catch("couple"),
+  look: lookSchema.catch(DEFAULT_LOOK),
   buddy: z.enum(["round", "clay", "facet"]).catch("round"),
   species: z.enum(["cat", "bunny", "bear", "dog"]).catch("cat"),
 });

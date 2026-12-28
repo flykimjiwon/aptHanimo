@@ -4,11 +4,41 @@
   margin: 0 auto;
   padding: 24px 24px 16px;
 }
+.v-walks-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
 .v-walks h2 {
-  margin: 0 0 16px;
+  margin: 0;
   font-size: 20px;
   letter-spacing: -0.4px;
   word-break: keep-all;
+}
+/* How the people are drawn: two pills in one track. */
+.v-look {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--v-wash) 60%, transparent);
+}
+.v-look button {
+  min-height: 36px;
+  padding: 4px 16px;
+  border-color: transparent;
+  border-radius: 12px;
+  background: transparent;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.v-look button[aria-pressed="true"] {
+  border-color: var(--v-green);
+  background: var(--v-paper);
+  font-weight: 700;
 }
 .v-party {
   display: grid;
@@ -243,6 +273,9 @@
   .v-party button {
     flex: 0 0 96px;
     scroll-snap-align: start;
+  }
+  .v-look button {
+    min-height: 44px;
   }
   .v-destinations,
   .v-land ul {

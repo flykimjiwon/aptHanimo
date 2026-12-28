@@ -14,10 +14,11 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { z } from "zod";
+import { LOOKS, type Look } from "./looks";
 import type { Gait, Member } from "./parties";
 
-// People made by art/blender/people (sources and licences: docs/PEOPLE_2026-12-27.md).
-const ROOT = "/models/people/";
+// People made by art/blender/people (sources and licences: docs/PEOPLE_2026-12-27.md and
+// docs/PEOPLE_2026-12-28.md).
 const vector = z.tuple([z.number(), z.number(), z.number()]);
 export const manifestSchema = z.record(
   z.string(),
@@ -120,7 +121,14 @@ export class PeopleLibrary {
   private readonly models = new Map<string, Model>();
   private readonly loading = new Map<string, Promise<void>>();
   private readonly loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  constructor(readonly manifest: PeopleManifest) {}
+  constructor(
+    readonly manifest: PeopleManifest,
+    readonly look: Look,
+  ) {}
+  // How far apart the members of a group stand, against the distances written for real bodies.
+  get spacing(): number {
+    return LOOKS[this.look].spacing;
+  }
   has(members: readonly Member[]): boolean {
     return members.every((member) => this.models.has(member.model));
   }
@@ -142,12 +150,19 @@ export class PeopleLibrary {
   private async fetch(name: string): Promise<void> {
     const info = this.manifest[name];
     if (!info) throw new RangeError(`Unknown person: ${name}`);
-    const gltf = await this.loader.loadAsync(`${ROOT}${name}.glb`);
+    const { root, fill } = LOOKS[this.look],
+      gltf = await this.loader.loadAsync(`${root}${name}.glb`);
     gltf.scene.traverse((child) => {
       if (!(child instanceof Mesh)) return;
       child.castShadow = child.receiveShadow = true;
       const material = child.material as MeshStandardMaterial;
-      if (material.map) material.map.anisotropy = 4;
+      if (!material.map) return;
+      material.map.anisotropy = 4;
+      if (fill > 0) {
+        material.emissive.setScalar(1);
+        material.emissiveMap = material.map;
+        material.emissiveIntensity = fill;
+      }
     });
     this.models.set(name, {
       info,
@@ -174,18 +189,22 @@ export class PeopleLibrary {
   }
 }
 
-let pending: Promise<PeopleLibrary | null> | null = null;
+const pending = new Map<Look, Promise<PeopleLibrary | null>>();
 // Resolves to null when people cannot be loaded; the walk then continues with the small friend.
-export function loadPeople(): Promise<PeopleLibrary | null> {
-  pending ??= fetch(`${ROOT}people.json`)
-    .then(async (response) => {
-      if (!response.ok) throw new Error(`People manifest ${response.status}`);
-      return new PeopleLibrary(manifestSchema.parse(await response.json()));
-    })
-    .catch((error: unknown) => {
-      if (!(error instanceof Error)) throw error;
-      pending = null;
-      return null;
-    });
-  return pending;
+export function loadPeople(look: Look): Promise<PeopleLibrary | null> {
+  let job = pending.get(look);
+  if (!job) {
+    job = fetch(`${LOOKS[look].root}people.json`)
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`People manifest ${response.status}`);
+        return new PeopleLibrary(manifestSchema.parse(await response.json()), look);
+      })
+      .catch((error: unknown) => {
+        if (!(error instanceof Error)) throw error;
+        pending.delete(look);
+        return null;
+      });
+    pending.set(look, job);
+  }
+  return job;
 }

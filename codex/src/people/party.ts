@@ -92,7 +92,8 @@ export class PartyView {
       : null;
     // Everyone else starts at a different point of the cycle, so nobody marches in step.
     this.cycles = members.map((member, i) => (member.gait.startsWith("hold") ? 0 : (i * 0.37) % 1));
-    const leashes: { leash: Leash; owner: Person; dog: Person; spot: Object3D }[] = [];
+    const leashes: { leash: Leash; owner: Person; dog: Person; spot: Object3D }[] = [],
+      wide = library.spacing;
     this.spots = this.people.map((person, i) => {
       const member = members[i],
         spot = new Object3D();
@@ -101,8 +102,8 @@ export class PartyView {
       const owner = member.tied ? members[member.tied.to] : undefined,
         offset = person.info.offset;
       if (member.tied?.by === "handle" && owner && offset)
-        spot.position.set(owner.x + offset[0], offset[1], owner.z + offset[2]);
-      else spot.position.set(member.x, 0, member.z);
+        spot.position.set(owner.x * wide + offset[0], offset[1], owner.z * wide + offset[2]);
+      else spot.position.set(member.x * wide, 0, member.z * wide);
       const holder = member.tied ? this.people[member.tied.to] : undefined;
       if (member.tied?.by === "leash" && holder) {
         const leash = new Leash();

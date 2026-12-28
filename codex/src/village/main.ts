@@ -3,6 +3,7 @@ import { markExplored } from "../community/journal";
 import { loadKit, STREET_KIT_URL } from "../island/kit";
 import { PALETTES } from "../island/palettes";
 import { loadLand } from "../land/data";
+import { lookSchema } from "../people/looks";
 import { loadPeople, type PeopleLibrary } from "../people/models";
 import { PARTIES, PASSERS, partySchema } from "../people/parties";
 import { loadTransit } from "../people/transit";
@@ -16,15 +17,15 @@ import { bindPad } from "./pad";
 import { VillageSession } from "./session";
 import { element, villageShell } from "./shell";
 import { bindSunlight } from "./sunlight";
-import { bindWalks } from "./walks";
+import { bindWalks, showFaces } from "./walks";
 
-villageShell();
+let preferences = readPreferences(new URL(location.href));
+villageShell(preferences.look);
 element(".v-stage", HTMLElement).append(element("#v-pad", HTMLElement));
 const play = document.createElement("div");
 play.className = "v-play";
 element(".v-stage", HTMLElement).before(play);
 play.append(element(".v-stage", HTMLElement), element(".v-bottom", HTMLElement));
-let preferences = readPreferences(new URL(location.href));
 let session: VillageSession | null = null,
   revision = 0,
   entries: readonly WorldEntry[] = [];
@@ -44,12 +45,13 @@ const refreshWalks = bindWalks(
 function sync(): void {
   document.body.dataset.theme = preferences.theme;
   document.documentElement.style.setProperty("--v-sky", PALETTES[preferences.theme].sky);
-  for (const field of ["theme", "walkers", "buddy", "species"] as const)
+  for (const field of ["theme", "walkers", "look", "buddy", "species"] as const)
     document.querySelectorAll<HTMLButtonElement>(`button[data-${field}]`).forEach((b) => {
       b.setAttribute("aria-pressed", String(b.dataset[field] === preferences[field]));
     });
   for (const part of document.querySelectorAll<HTMLElement>("[data-buddy-only]"))
     part.hidden = preferences.walkers !== "buddy";
+  showFaces(preferences.look);
   element("#v-complex", HTMLSelectElement).value = preferences.complex;
   // The older life-zone map only exists for the three reference complexes.
   const legacy = element("#v-legacy", HTMLAnchorElement);
@@ -144,7 +146,7 @@ function describeSources(world: SpatialWorld): void {
 }
 // People are an addition: when their models fail to load, the small friend walks instead.
 async function loadParty(): Promise<PeopleLibrary | null> {
-  const people = await loadPeople(),
+  const people = await loadPeople(preferences.look),
     { walkers: party } = preferences;
   if (people && party !== "buddy")
     await people.load(PARTIES[party].members).catch((error: unknown) => {
@@ -160,12 +162,26 @@ async function chooseParty(value: string): Promise<void> {
   refreshWalks();
 }
 async function populate(target: VillageSession): Promise<void> {
-  const people = await loadPeople();
+  const { look } = preferences,
+    people = await loadPeople(look);
   if (!people) return;
   await people.load(PASSERS.flat()).catch((error: unknown) => {
     if (!(error instanceof Error)) throw error;
   });
-  if (session === target) target.populate(PASSERS.length);
+  // The look may have been changed again while these were on their way.
+  if (session === target && preferences.look === look) target.populate(PASSERS.length);
+}
+async function chooseLook(value: string): Promise<void> {
+  const look = lookSchema.parse(value);
+  if (look === preferences.look) return;
+  preferences = preferenceSchema.parse({ ...preferences, look });
+  sync();
+  const target = session,
+    people = await loadParty();
+  if (!target || session !== target || preferences.look !== look) return;
+  target.setPeople(people, preferences);
+  refreshWalks();
+  void populate(target);
 }
 async function openComplex(): Promise<void> {
   const current = ++revision;
@@ -246,6 +262,10 @@ app.addEventListener(
     if (!button) return;
     if (button.dataset.walkers) {
       void chooseParty(button.dataset.walkers);
+      return;
+    }
+    if (button.dataset.look) {
+      void chooseLook(button.dataset.look);
       return;
     }
     if (button.dataset.destination) {

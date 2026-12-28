@@ -71,7 +71,7 @@ export class VillageSession {
     readonly world: SpatialWorld,
     preferences: Preferences,
     kit: VillageKit | null = null,
-    private readonly people: PeopleLibrary | null = null,
+    private people: PeopleLibrary | null = null,
     private readonly transit: WorldTransit = NO_TRANSIT,
     year: number | null = null,
     street: Street = NO_STREET,
@@ -207,6 +207,18 @@ export class VillageSession {
     this.routeVersion = -1;
     this.refresh();
     if (this.view.following) this.follow();
+  }
+  // Another look for everybody: the group that walks changes now, and the passers-by come back
+  // with `populate` once their models are there.
+  setPeople(people: PeopleLibrary | null, preferences: Preferences): void {
+    if (people !== this.people) {
+      this.residents?.dispose();
+      this.residents?.group.removeFromParent();
+      this.residents = null;
+      this.people?.release();
+      this.people = people;
+    }
+    this.setParty(preferences);
   }
   private introduce(): void {
     const { walkers } = this.preferences;
