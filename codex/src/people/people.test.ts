@@ -5,10 +5,11 @@ import { streetSchema } from "../street/data";
 import { RoadMap } from "../street/roads";
 import { Streets } from "../street/streetscape";
 import { siteFor } from "../village/sites";
+import { blink } from "./blink";
 import { destinations, streetStarts } from "./destinations";
 import { LOOKS } from "./looks";
 import { manifestSchema } from "./models";
-import { PARTIES, PASSERS, partySpeed, walkMinutes } from "./parties";
+import { PARTIES, PASSERS, partySpeed, strides, walkMinutes } from "./parties";
 import { StreetGraph } from "./streets";
 import { resample, rounded, Trail } from "./trail";
 import { NO_TRANSIT, transitSchema } from "./transit";
@@ -151,6 +152,71 @@ test("every person in a group and on the street has a model and the clip they ne
   // No face appears twice among the passers-by.
   const seen = PASSERS.flat().map((member) => member.model);
   expect(new Set(seen).size).toBe(seen.length);
+});
+test("eyes are open nearly all the time, shut fully in a blink, and no two people blink together", () => {
+  const step = 1 / 120,
+    run = (seed: number) => Array.from({ length: 120 * 60 }, (_, i) => blink(i * step, seed)),
+    one = run(3),
+    other = run(4);
+  for (const value of one) {
+    expect(value).toBeGreaterThanOrEqual(0);
+    expect(value).toBeLessThanOrEqual(1);
+  }
+  expect(one.filter((value) => value === 0).length / one.length).toBeGreaterThan(0.88);
+  // Between 12 and 30 blinks a minute, each reaching a fully shut eye.
+  const starts = one.filter((value, i) => value > 0 && one[i - 1] === 0).length;
+  expect(starts).toBeGreaterThanOrEqual(12);
+  expect(starts).toBeLessThanOrEqual(30);
+  expect(Math.max(...one)).toBe(1);
+  // Lids fall faster than they rise.
+  const first = one.findIndex((value) => value > 0),
+    top = one.indexOf(1, first),
+    last = one.indexOf(0, top);
+  expect(top - first).toBeLessThan(last - one.lastIndexOf(1, last));
+  expect(one.some((value, i) => value > 0.5 !== (other[i] ?? 0) > 0.5)).toBe(true);
+  // Time runs backwards for nobody, but a negative clock must not break anything.
+  expect(blink(-12.3, 1)).toBeGreaterThanOrEqual(0);
+});
+test("people hand in hand share a stride unless each brings one made for it", () => {
+  const walker = { stride: 1.2, paced: false, holding: false };
+  // Made for real bodies: one averaged stride for the pair, the others keep theirs.
+  expect(
+    strides([
+      { stride: 1.5, paced: false, holding: true },
+      { stride: 1.1, paced: false, holding: true },
+      walker,
+    ]),
+  ).toEqual([1.3, 1.3, 1.2]);
+  // A parent and a small child each take their own steps.
+  expect(
+    strides([
+      { stride: 0.98, paced: true, holding: true },
+      { stride: 0.59, paced: true, holding: true },
+      walker,
+    ]),
+  ).toEqual([0.98, 0.59, 1.2]);
+  expect(strides([walker])).toEqual([1.2]);
+});
+test("three-heads-tall people can blink and step with their partners", () => {
+  const people = looks.find(({ look }) => look === "chibi")?.people ?? {};
+  // Eyes that are drawn smiling shut have no lids to close.
+  for (const name of ["grandma", "grandpa", "stroller", "dog", "puppy"])
+    expect(people[name]?.blink).toBeUndefined();
+  for (const name of ["man", "woman", "mom", "dad", "girl", "boy", "student", "walker", "worker"]) {
+    const [x, y, z] = people[name]?.blink ?? [0, 0, 0];
+    expect([x, z]).toEqual([0, 0]);
+    // The lids come forward (-Y inside the skeleton) by a few centimetres, never further than
+    // the head is deep.
+    expect(-y).toBeGreaterThan(0.03);
+    expect(-y).toBeLessThan(0.12);
+  }
+  // The couple were given one stride for walking hand in hand; mother and child keep their own.
+  expect(people.man?.paces?.hold_r).toBe(people.woman?.paces?.hold_l ?? 0);
+  expect(people.mom?.paces?.hold_l).toBe(people.mom?.stride ?? 0);
+  expect(people.girl?.paces?.hold_r).toBe(people.girl?.stride ?? 0);
+  for (const member of [...PARTIES.couple.members, ...PARTIES.family.members])
+    if (member.gait.startsWith("hold"))
+      expect(people[member.model]?.paces?.[member.gait]).toBeGreaterThan(0);
 });
 test("transit places are real map nodes and are listed for every complex", async () => {
   const index = (await Bun.file("public/worlds/index.json").json()) as {

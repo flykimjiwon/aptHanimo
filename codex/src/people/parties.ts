@@ -100,6 +100,25 @@ export const PASSERS: readonly (readonly Member[])[] = [
   [at("girl", 0.35), at("boy", -0.35, 0.2)],
 ];
 
+// Metres each member covers in one walk cycle. People hand in hand share one stride, so they
+// stay in step; when every one of them brings a stride made for holding hands, each keeps their
+// own: partners were then given the same one, and a parent and a small child, who cannot share
+// one without their feet sliding, each take their own steps.
+export function strides(
+  members: readonly {
+    readonly stride: number;
+    readonly paced: boolean;
+    readonly holding: boolean;
+  }[],
+): number[] {
+  const holding = members.filter((member) => member.holding),
+    shared =
+      holding.length && !holding.every((member) => member.paced)
+        ? holding.reduce((sum, member) => sum + member.stride, 0) / holding.length
+        : null;
+  return members.map((member) => (member.holding && shared !== null ? shared : member.stride));
+}
+
 // Time = distance ÷ assumed speed + one minute per 10 m climbed (Naismith's rule of thumb).
 export function walkMinutes(metres: number, climb: number, speed: number): number {
   return Math.max(1, Math.ceil(metres / speed + climb / 10));

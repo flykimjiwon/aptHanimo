@@ -3,7 +3,7 @@
 모두 이 파일에서 직접 빚은 모양이다. 실제 인물이나 다른 작품의 캐릭터를 본뜨지 않았다.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 from chibi import Frame, Gait, Piece, rounded_cone, sculpt, shell, smax
@@ -37,7 +37,7 @@ def skull(f: Frame, ears=True):
 @dataclass
 class Face:
     skin: str
-    eyes: str = "round"  # round: 동그란 눈, smile: 웃어서 감긴 눈
+    eyes: str = "round"  # round: 동그란 눈, smile: 웃어서 감긴 눈, shut: 깜빡이느라 감은 눈(눈꺼풀 조각에만 쓴다)
     size: float = 1.0
     iris: str = "#2a1d18"
     lash: bool = False
@@ -75,6 +75,12 @@ def face_paint(f: Frame, face: Face):
                 t = np.clip((dx - 0.75) / 0.75, 0, 1)
                 flick = np.abs(dz - (0.5 + 0.55 * t)) < 0.17 * (1 - 0.5 * t)
                 out = mix(out, face.iris, (flick & (dx > 0.7) & (dx < 1.5)) * front)
+        elif face.eyes == "shut":  # 가운데가 처진 선 하나. 속눈썹이 있으면 바깥 끝이 아래로 삐친다.
+            line = ez - 0.34 * rz + 0.3 * rz * dx**2
+            out = mix(out, face.iris, ((np.abs(z - line) < 0.0044 * H) & (np.abs(dx) < 1.06)) * front)
+            if face.lash:
+                tip = ez - 0.04 * rz - 0.55 * rz * (dx - 1.0)
+                out = mix(out, face.iris, ((np.abs(z - tip) < 0.0036 * H) & (dx > 0.92) & (dx < 1.42)) * front)
         else:
             rho = 1.3 * rx
             r = np.hypot(ax - ex, z - (ez - 0.75 * rho))
@@ -108,6 +114,58 @@ def face_paint(f: Frame, face: Face):
         return out
 
     return paint
+
+
+LID_HIDE = 0.05  # 눈꺼풀을 머리 속에 넣어 두는 깊이(키에 대한 비율)
+LID_LIFT = 0.0022  # 나왔을 때 얼굴에서 뜨는 높이
+
+
+def eyelids(f: Frame, face: Face) -> Part:
+    """깜빡일 때 눈을 덮는 조각 둘. 평소에는 머리 속에 있고, 'blink' 뼈를 앞으로 밀면 눈 위에 놓인다.
+
+    얼굴과 같은 곡면에서 떼어 낸 모양에 눈만 빼고 같은 그림을 칠해서, 나와 있어도 얼굴과 경계가 서지 않는다.
+    """
+    c, R, H = f.centre, f.skull, f.height
+    head = skull(f, False)
+    ex, ez = 0.385 * R[0], c[2] - 0.15 * R[2]
+    rx, rz = 0.094 * R[0] * face.size, 0.155 * R[2] * face.size
+    wide, tall = (2.1 * rx, 1.7 * rz) if face.lash else (1.3 * rx, 1.3 * rz)  # 속눈썹 삐침까지 덮는다.
+    rings, around = 5, 18
+    turn = np.linspace(0, 2 * np.pi, around, endpoint=False)
+    # 마지막 고리는 치맛단: 덮을 자리보다 조금 넓게 펴서 얼굴 속으로 묻는다. 그래야 조각의 가장자리가 떠 보이지 않는다.
+    reach = [k / (rings - 1) for k in range(1, rings)] + [1.24]
+    flat = [(0.0, 0.0)] + [(r * np.cos(a), r * np.sin(a)) for r in reach for a in turn]
+    lift = np.where(np.arange(1 + rings * around) > (rings - 1) * around, -0.6, 1.0) * LID_LIFT
+    tris = [(0, 1 + i, 1 + (i + 1) % around) for i in range(around)]
+    for k in range(1, rings):
+        a, b = 1 + (k - 1) * around, 1 + k * around
+        for i in range(around):
+            j = (i + 1) % around
+            tris += [(a + i, b + i, b + j), (a + i, b + j, a + j)]
+    flat, tris = np.array(flat), np.array(tris)
+    verts, faces, normals = [], [], []
+    for side in (1, -1):
+        p = np.stack([side * ex + wide * flat[:, 0], np.zeros(len(flat)), ez + tall * flat[:, 1]], 1)
+        lo, hi = np.full(len(p), c[1] - 1.5 * R[1]), np.full(len(p), c[1] - 0.2 * R[1])  # 머리 앞 바깥 → 안
+        for _ in range(40):
+            p[:, 1] = (lo + hi) / 2
+            out = head(p) > 0
+            lo, hi = np.where(out, p[:, 1], lo), np.where(out, hi, p[:, 1])
+        h = 0.002 * H
+        n = np.stack([head(p + h * e) - head(p - h * e) for e in np.eye(3)], 1)
+        n /= np.linalg.norm(n, axis=1, keepdims=True)
+        t = tris if side == 1 else tris[:, ::-1]
+        fn = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]])
+        if (np.einsum("ij,ij->i", fn, n[t].mean(1)) > 0).mean() < 0.5:
+            t = t[:, ::-1]
+        faces.append(t + sum(len(v) for v in verts))
+        verts.append(p + n * (lift * H)[:, None])
+        normals.append(n)
+    back = np.array([0, LID_HIDE * H, 0])
+    shut = face_paint(f, replace(face, eyes="shut"))
+    v = np.concatenate(verts) + back
+    return Part("eye_lid", v, np.concatenate(faces), np.concatenate(normals), lambda q, nn: shut(q - back, nn), 10**6,
+                f.rigid(len(v), head=1.0), texel=1.5, like=("face", -back))
 
 
 def hairline(*points, mirror=True):
@@ -289,6 +347,8 @@ def head_parts(f: Frame, face: Face, style: str | None, colour="#2a1f1a", cap=No
         lo[2] = min(lo[2], (f.shoulder - 0.06) * H)
         hi[1] += 0.06 * H
         parts.append(sculpt(f, "hair", covers, lo, hi, 0.0055 * H, 1500, texel=0.8, hide=lambda v: head(v) < -0.012 * H))
+    if face.eyes == "round":  # 웃어서 이미 감긴 눈은 깜빡이지 않는다.
+        parts.append(eyelids(f, face))
     return parts
 
 
@@ -601,6 +661,8 @@ class Person:
     clips: tuple = ("walk", "idle")
     holds: dict = field(default_factory=dict)  # 손 → 쥔 것(cane, leash, case)
     reach: float = 0.3375  # 손잡을 때 손이 몸 한가운데에서 나가는 거리(m)
+    pace: float | None = None  # 손잡고 걸을 때의 보폭(m). 짝과 같은 값을 주면 둘의 발이 맞는다.
+    sway: float = 0.05  # 잡은 손이 걸음마다 앞뒤로 흔들리는 폭(m). 보폭이 다른 짝은 작게 둔다.
 
 
 def dress_man(f):
@@ -690,15 +752,16 @@ def dress_worker(f):
 
 ADULT = dict(head=0.345, legs=0.33)
 CHILD = dict(head=0.4, legs=0.27, arm=0.2)
+COUPLE = 1.03  # 손잡은 커플이 함께 딛는 보폭(m): 두 사람 제 보폭(1.09, 0.98)의 가운데
 SLOW = dict(swing=34, arm=15, lean=6, lift=0.14, twist=4, roll=4.2, nod=2.0, sway=0.014, knee=0.91)
 
 CAST = {
-    "man": Person("30대 남", Frame(1.66, **ADULT), dress_man, clips=("walk", "idle", "hold_r")),
-    "woman": Person("30대 여", Frame(1.56, **ADULT, wide=0.95), dress_woman, Gait(swing=38, arm=22, twist=9), clips=("walk", "idle", "hold_l")),
-    "mom": Person("30대 엄마", Frame(1.56, **ADULT, wide=0.96), dress_mom, Gait(swing=38, arm=22), clips=("walk", "idle", "push", "hold_l"), reach=0.4),
+    "man": Person("30대 남", Frame(1.66, **ADULT), dress_man, clips=("walk", "idle", "hold_r"), pace=COUPLE),
+    "woman": Person("30대 여", Frame(1.56, **ADULT, wide=0.95), dress_woman, Gait(swing=38, arm=22, twist=9), clips=("walk", "idle", "hold_l"), pace=COUPLE),
+    "mom": Person("30대 엄마", Frame(1.56, **ADULT, wide=0.96), dress_mom, Gait(swing=38, arm=22), clips=("walk", "idle", "push", "hold_l"), reach=0.4, sway=0.012),
     "dad": Person("30대 아빠", Frame(1.68, **ADULT, wide=1.04), dress_dad, Gait(swing=38, arm=22, roll=3.6)),
-    "girl": Person("일곱 살", Frame(1.1, **CHILD), dress_girl, Gait(swing=42, arm=34, lift=0.26, nod=4, roll=4), clips=("walk", "idle", "hold_r"), reach=0.275),
-    "boy": Person("여섯 살", Frame(1.04, **CHILD), dress_boy, Gait(swing=43, arm=38, lift=0.28, nod=4.5, roll=4.5, lean=5), clips=("walk", "idle", "hold_r"), reach=0.275),
+    "girl": Person("일곱 살", Frame(1.1, **CHILD), dress_girl, Gait(swing=42, arm=34, lift=0.26, nod=4, roll=4), clips=("walk", "idle", "hold_r"), reach=0.275, sway=0.012),
+    "boy": Person("여섯 살", Frame(1.04, **CHILD), dress_boy, Gait(swing=43, arm=38, lift=0.28, nod=4.5, roll=4.5, lean=5), clips=("walk", "idle", "hold_r"), reach=0.275, sway=0.012),
     "grandma": Person("70대 여", Frame(1.44, head=0.36, legs=0.31, wide=1.03), dress_grandma, Gait(**SLOW)),
     "grandpa": Person("70대 남", Frame(1.52, head=0.35, legs=0.32), dress_grandpa, Gait(**SLOW), holds={"r": "cane"}),
     "student": Person("고등학생", Frame(1.62, **ADULT), dress_student, Gait(swing=39, arm=18, lean=5, nod=2)),

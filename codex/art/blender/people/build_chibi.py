@@ -5,6 +5,7 @@ python build_chibi.py --out DIR [--shots DIR] [이름…]
 
 import argparse
 import json
+from dataclasses import replace
 import sys
 import time
 from pathlib import Path
@@ -14,7 +15,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bake import build, finish, reset  # noqa: E402
 from chibi import STANCE, Frame, Piece, carry, idle, sculpt, shell, stride_of, walk  # noqa: E402
-from chibi_cast import CAST, Face, face_paint, headwear, skull  # noqa: E402
+from chibi_cast import CAST, LID_HIDE, Face, face_paint, headwear, skull  # noqa: E402
 from motion import FRAMES, ORDER, Rig, grounded  # noqa: E402
 from props import BABY_HEAD, HANDLE, Dog, dog_parts, stroller  # noqa: E402
 from tailor import Part  # noqa: E402
@@ -23,6 +24,7 @@ from tailor import Part  # noqa: E402
 HOLD_Z = 0.69
 PRAM = 0.78
 PRAM_AT = 0.048
+BLINK = "blink"  # 눈꺼풀만 붙는 뼈. 머리를 따라다니고, 앱이 앞으로 밀어 눈을 감긴다.
 DOGS = {"dog": (False, "#c98f55", "#f2e4cd", "#4d7a86"), "puppy": (True, "#f3ece0", "#fbf7ef", "#c65f6b")}
 
 
@@ -30,14 +32,20 @@ def clips_for(person, rig: Rig, soles):
     f, gait = person.frame, person.gait
     u = np.arange(FRAMES) / FRAMES
     t = 2 * np.pi * u
-    out = {}
+    out, paces = {}, {}
     for name in person.clips:
         kind, _, side = name.partition("_")
         still = kind == "idle"
-        delta, hips = idle(rig, f, tuck=gait.tuck) if still else walk(rig, f, gait)
+        step = gait
+        if kind == "hold":
+            if person.pace:  # 짝과 같은 보폭이 되도록 다리 벌리는 각을 고친다.
+                step = replace(gait, swing=float(np.degrees(np.arcsin(person.pace * STANCE / (2 * rig.leg)))))
+            paces[name] = round(float(stride_of(rig, step)), 3)  # 앱은 이 값이 있으면 짝과 보폭을 섞지 않는다.
+        delta, hips = idle(rig, f, tuck=gait.tuck) if still else walk(rig, f, step)
         if kind == "hold":  # 옆 사람과 손잡기: 둘이 같은 자리에서 만난다.
             sign = 1 if side == "l" else -1
-            at = np.stack([np.full(FRAMES, sign * person.reach), -0.02 + 0.05 * np.sin(t), HOLD_Z - 0.02 * (0.5 + 0.5 * np.cos(2 * t))], 1)
+            k = person.sway / 0.05
+            at = np.stack([np.full(FRAMES, sign * person.reach), -0.02 + person.sway * np.sin(t), HOLD_Z - 0.02 * k * (0.5 + 0.5 * np.cos(2 * t))], 1)
             delta = carry(rig, delta, hips, side, at, level=False)
         if kind == "push":
             for s, sign in (("l", 1), ("r", -1)):
@@ -65,21 +73,30 @@ def clips_for(person, rig: Rig, soles):
                 delta = carry(rig, delta, hips, s, at, elbow=(0.4, 1.0, -0.2))
         out[name] = (delta, grounded(rig, delta, hips, soles))
     seconds = stride_of(rig, gait) / 1.2
-    return out, {"stride": round(float(stride_of(rig, gait)), 3), "seconds": round(float(seconds), 3), "source": "직접 만든 걸음"}
+    return out, {"stride": round(float(stride_of(rig, gait)), 3), "seconds": round(float(seconds), 3), "source": "직접 만든 걸음", "paces": paces}
 
 
 def human(name, args):
     person = CAST[name]
     f = person.frame
     parts = person.dress(f)
-    ob, w, img, info = build(parts, args.size, 96)
+    lids = any(p.name == "eye_lid" for p in parts)
+    for p in parts:  # 뼈 하나(blink)를 더 두고 눈꺼풀만 거기에 붙인다.
+        lid = p.name == "eye_lid"
+        p.weights = np.hstack([p.weights * (not lid), np.full((len(p.weights), 1), float(lid))])
+    ob, w, img, info = build(parts, args.size, 96, fine=args.fine)
     rig = Rig(f.sk)
     shoes = next(p for p in parts if p.name == "body").verts
     soles = {f"{b}_{s}": shoes[(shoes[:, 2] < 0.012) & (shoes[:, 0] * sign > 0)] for s, sign in (("l", 1), ("r", -1)) for b in ("foot", "ball")}
     clips, gait = clips_for(person, rig, soles)
-    finish(ob, w, ORDER, img, rig, clips, args.out, name, order=ORDER)
-    top = max(float(p.verts[:, 2].max()) for p in parts)
-    return {"label": person.label, "height": round(top, 3), "leg": round(float(rig.leg), 3), "walk": gait, "clips": list(clips), **info}
+    names = [*ORDER, BLINK]
+    rig.head[BLINK], rig.parent[BLINK] = f.centre, "head"
+    clips = {k: ({**delta, BLINK: delta["head"]}, hips) for k, (delta, hips) in clips.items()}
+    finish(ob, w, names, img, rig, clips, args.out, name, order=names)
+    top = max(float(p.verts[:, 2].max()) for p in parts if p.name != "eye_lid")
+    # 눈을 감길 때 blink 뼈를 옮길 거리. 뼈 안에서는 Blender 축 그대로라 -Y가 앞이다(Y를 위로 돌리는 것은 뿌리 뼈 하나뿐).
+    shut = {"blink": [0, round(-LID_HIDE * f.height, 4), 0]} if lids else {}
+    return {"label": person.label, "height": round(top, 3), "leg": round(float(rig.leg), 3), "walk": gait, "clips": list(clips), **shut, **info}
 
 
 class Still:
@@ -116,7 +133,7 @@ def pram(name, args):
     hat = one(headwear(f, "beanie", "#e2c391"), "hat", 360, 0.8)
     for p in (baby, hat):
         p.weights = np.ones((len(p.verts), 1))
-    ob, w, img, info = build([*small, baby, hat], args.size)
+    ob, w, img, info = build([*small, baby, hat], args.size, fine=args.fine)
     finish(ob, w, Still.order, img, Still, {}, args.out, name, order=Still.order)
     return {"label": "유모차와 아기", "height": round(float(max(p.verts[:, 2].max() for p in small)), 3), "leg": 0, "walk": None, "clips": [],
             "offset": [0, 0, 0], **info}
@@ -124,8 +141,8 @@ def pram(name, args):
 
 def animal(name, args):
     fluffy, *colors = DOGS[name]
-    dog = Dog(fluffy)
-    ob, w, img, info = build(dog_parts(dog, None, *colors), min(args.size, 512))
+    dog = Dog(fluffy, cute=1.0)
+    ob, w, img, info = build(dog_parts(dog, None, *colors), min(args.size, 512), fine=args.fine)
     clips = {"walk": dog.clip(True), "idle": dog.clip(False)}
     finish(ob, w, dog.order, img, dog, clips, args.out, name, order=dog.order)
     neck = dog.head["neck"] * 0.66 + dog.head["head"] * 0.34
@@ -176,6 +193,7 @@ def main():
     a.add_argument("names", nargs="*")
     a.add_argument("--out", type=Path, required=True)
     a.add_argument("--size", type=int, default=1024)
+    a.add_argument("--fine", type=int, default=2, help="텍스처를 이 배수로 촘촘히 칠한 뒤 줄인다")
     a.add_argument("--shots", type=Path)
     a.add_argument("--poses", default="walk:0:25,walk:6:25,idle:0:-155")
     args = a.parse_args()

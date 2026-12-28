@@ -228,17 +228,20 @@ class Dog:
 
     order = DOG_ORDER
 
-    def __init__(self, fluffy: bool):
-        self.fluffy = fluffy
+    def __init__(self, fluffy: bool, cute: float = 0.0):
+        """cute가 1이면 3등신 사람 곁에 어울리게 머리를 키우고 다리와 몸통을 줄인다. 0이면 실제 비율."""
+        self.fluffy, self.cute = fluffy, cute
         k = 0.62 if fluffy else 1.0
-        drop = 0.075 if fluffy else 0.0
+        drop = (0.075 if fluffy else 0.0) + (0.045 if fluffy else 0.08) * cute  # 다리를 줄인다.
+        long = (0.86 if fluffy else 1) * (1 - (0.08 if fluffy else 0.14) * cute)  # 몸통을 줄인다.
         z = lambda v: (v - drop) * k
-        P = lambda x, y, h: np.array([x * k, y * k * (0.86 if fluffy else 1), z(h)])
+        P = lambda x, y, h: np.array([x * k, y * k * long, z(h)])
         self.k, self.P = k, P
-        self.head = {"pelvis": P(0, 0.17, 0.42), "chest": P(0, -0.02, 0.43), "neck": P(0, -0.19, 0.46), "head": P(0, -0.30, 0.57), "tail": P(0, 0.26, 0.47)}
+        self.head = {"pelvis": P(0, 0.17, 0.42), "chest": P(0, -0.02, 0.43), "neck": P(0, -0.19, 0.46),
+                     "head": P(0, -0.30 + 0.035 * cute, 0.57 - 0.005 * cute), "tail": P(0, 0.26, 0.47)}
         self.parent = {"pelvis": None, "chest": "pelvis", "neck": "chest", "head": "neck", "tail": "pelvis"}
-        low = 0.075 if fluffy else 0.0
-        g = lambda x, y, h: np.array([x * k, y * k * (0.86 if fluffy else 1), max(h - low * min(h / 0.2, 1), 0.02) * k])
+        low = drop
+        g = lambda x, y, h: np.array([x * k, y * k * long, max(h - low * min(h / 0.2, 1), 0.02) * k])
         self.limbs = {}
         for s, sg in (("l", 1), ("r", -1)):
             self.limbs[f"f{s}"] = [g(sg * 0.062, -0.165, 0.37), g(sg * 0.064, -0.135, 0.235), g(sg * 0.062, -0.155, 0.045)]
@@ -296,26 +299,30 @@ class Dog:
 def dog_parts(d: Dog, body: Body, coat, belly, collar) -> list[Part]:
     P, k, fl = d.P, d.k, d.fluffy
     names = d.order
-    puff = 1.32 if fl else 1.0
-    H = lambda x, y, z: d.head["head"] + np.array([x, y, z]) * k * (1.18 if fl else 1)
-    hk = k * (1.18 if fl else 1)
+    cute = d.cute
+    puff = (1.32 if fl else 1.0) * (1 + 0.06 * cute)
+    hk = k * (1.18 if fl else 1) * (1 + (0.25 if fl else 0.34) * cute)
+    stub = 1 + 0.22 * cute  # 다리 굵기
+    H = lambda x, y, z: d.head["head"] + np.array([x, y, z]) * hk
+    snout = (0.105 if fl else 0.135) - 0.02 * cute  # 주둥이 길이. 귀여운 쪽은 짧다.
+    wink = 1 + 0.28 * cute  # 눈 크기
     segs = {
         "pelvis": lambda p: np.minimum(ellipsoid(p, P(0, 0.2, 0.405), np.array([0.078, 0.105, 0.098]) * k * puff), capsule(p, P(0, 0.17, 0.41), P(0, 0.02, 0.415), 0.077 * k * puff, 0.084 * k * puff)),
         "chest": lambda p: np.minimum(ellipsoid(p, P(0, -0.12, 0.40), np.array([0.084, 0.125, 0.115]) * k * puff), capsule(p, P(0, 0.02, 0.415), P(0, -0.1, 0.41), 0.084 * k * puff, 0.09 * k * puff)),
         "neck": lambda p: capsule(p, P(0, -0.18, 0.45), d.head["head"] + np.array([0, 0.005, 0.0]) * k, 0.075 * k * puff, 0.056 * k * puff),
         "head": lambda p: smin(
             ellipsoid(p, H(0, -0.035, 0.03), np.array([0.062, 0.07, 0.058]) * hk * (1.16 if fl else 1)),
-            capsule(p, H(0, -0.075, 0.014), H(0, -0.135 if not fl else -0.105, 0.004), 0.036 * hk, 0.023 * hk), 0.03 * hk),
+            capsule(p, H(0, -0.075, 0.014), H(0, -snout, 0.004), 0.036 * hk, 0.023 * hk), 0.03 * hk),
     }
     for e, (a, c, w) in d.limbs.items():
         front = e[0] == "f"
         segs[f"upper_{e}"] = lambda p, a=a, c=c, front=front: capsule(p, a, c, (0.045 if front else 0.058) * k * (1.1 if fl else 1), (0.029 if front else 0.036) * k * puff)
         if front:
-            segs[f"lower_{e}"] = lambda p, c=c, w=w: capsule(p, c, w, 0.028 * k * puff, 0.02 * k * puff)
+            segs[f"lower_{e}"] = lambda p, c=c, w=w: capsule(p, c, w, 0.028 * k * puff, 0.02 * k * puff * stub)
         else:
-            hock = c * 0.42 + w * 0.58 + np.array([0, 0.045 * k, 0.012 * k])
-            segs[f"lower_{e}"] = lambda p, c=c, w=w, h=hock: smin(capsule(p, c, h, 0.034 * k * puff, 0.021 * k * puff), capsule(p, h, w, 0.021 * k * puff, 0.0195 * k * puff), 0.01 * k)
-        segs[f"paw_{e}"] = lambda p, w=w: np.maximum(ellipsoid(p, np.array([w[0], w[1] - 0.012 * k, 0.02 * k]), np.array([0.027, 0.036, 0.024]) * k * (1.12 if fl else 1)), -p[..., 2])
+            hock = c * 0.42 + w * 0.58 + np.array([0, 0.045 * k, 0.012 * k]) * (1 - 0.5 * cute)
+            segs[f"lower_{e}"] = lambda p, c=c, w=w, h=hock: smin(capsule(p, c, h, 0.034 * k * puff, 0.021 * k * puff * stub), capsule(p, h, w, 0.021 * k * puff * stub, 0.0195 * k * puff * stub), 0.01 * k)
+        segs[f"paw_{e}"] = lambda p, w=w: np.maximum(ellipsoid(p, np.array([w[0], w[1] - 0.012 * k, 0.02 * k]), np.array([0.027, 0.036, 0.024]) * k * (1.12 if fl else 1) * (1 + 0.12 * cute)), -p[..., 2])
     curl = [P(0, 0.27, 0.46), P(0, 0.335, 0.54), P(0, 0.31, 0.625), P(0, 0.235, 0.64), P(0, 0.2, 0.59)]
     segs["tail"] = lambda p: np.min([capsule(p, u, v, r1 * k * puff, r2 * k * puff) for (u, v), (r1, r2) in zip(zip(curl, curl[1:]), ((0.026, 0.034), (0.034, 0.035), (0.035, 0.03), (0.03, 0.014)))], axis=0)
 
@@ -333,7 +340,7 @@ def dog_parts(d: Dog, body: Body, coat, belly, collar) -> list[Part]:
 
     cell = 0.0085 * k if not fl else 0.0062
     lo = np.array([-0.16, -0.56, 0.0]) * k
-    hi = np.array([0.16, 0.42, 0.75]) * k
+    hi = np.array([0.16, 0.42, 0.75 + 0.06 * cute]) * k
     p, origin = grid(lo, hi, cell)
     fields = {n: f(p) for n, f in segs.items()}
     total = None
@@ -351,8 +358,8 @@ def dog_parts(d: Dog, body: Body, coat, belly, collar) -> list[Part]:
     w = np.exp(-np.maximum(dist, 0) / (0.013 * k))
     w /= w.sum(1, keepdims=True)
     c0, c1 = rgb(coat), rgb(belly)
-    nose = H(0, -0.158 if not fl else -0.129, 0.012)
-    eyes = [H(s * 0.029, -0.094, 0.043) for s in (-1, 1)]
+    nose = H(0, -snout - (0.024 if fl else 0.023), 0.012)
+    eyes = [H(s * 0.029, -0.094, 0.043 - 0.008 * cute) for s in (-1, 1)]
 
     def paint(q, nn):
         low = smoothstep(P(0, 0, 0.40)[2], P(0, 0, 0.33)[2], q[:, 2]) * smoothstep(0.3, -0.35, nn[:, 2])
@@ -372,8 +379,8 @@ def dog_parts(d: Dog, body: Body, coat, belly, collar) -> list[Part]:
         c = mix(c, "#1d1715", smoothstep(0.0165 * hk, 0.0125 * hk, np.linalg.norm(q - nose, axis=1)))
         for e in eyes:
             r = np.linalg.norm((q - e) * [1, 0.25, 1], axis=1) + 9 * (nn[:, 1] > 0.1)
-            c = mix(c, "#19120f", smoothstep(0.0125 * hk, 0.0095 * hk, r * (0.86 if fl else 1)))
-            c = mix(c, "#ffffff", smoothstep(0.0036 * hk, 0.0024 * hk, np.linalg.norm((q - e - np.array([0.003, 0, 0.0045]) * hk) * [1, 0.25, 1], axis=1) + 9 * (nn[:, 1] > 0.1)))
+            c = mix(c, "#19120f", smoothstep(0.0125 * hk, 0.0095 * hk, r * (0.86 if fl else 1) / wink))
+            c = mix(c, "#ffffff", smoothstep(0.0036 * hk, 0.0024 * hk, (np.linalg.norm((q - e - np.array([0.003, 0, 0.0045]) * hk * wink) * [1, 0.25, 1], axis=1) + 9 * (nn[:, 1] > 0.1)) / (wink + 0.5 * cute)))
         mouth = (np.abs(q[:, 2] - H(0, 0, -0.012)[2] - 0.12 * np.abs(q[:, 0])) < 0.0017 * hk) & (q[:, 1] < H(0, -0.098, 0)[1])
         c = np.where(mouth[:, None], c * 0.4, c)
         # 목줄

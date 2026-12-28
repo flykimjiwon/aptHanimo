@@ -125,6 +125,10 @@ def sculpt(f: Frame, name, pieces, lo, hi, cell, tris, texel=1.0, cylinder=None,
 
     p, origin = grid(lo, hi, cell)
     v, faces, n = contour(union(p), origin, cell)
+    # 면과 법선이 바깥을 보게 한다. 머리카락에 가려 뚫린 얼굴은 부피로 앞뒤를 가릴 수 없어서 여기서 정해 둔다.
+    out = np.stack([union(v + cell * e) - union(v - cell * e) for e in np.eye(3)], 1)
+    if (np.einsum("ij,ij->i", n, out) > 0).mean() < 0.5:
+        faces, n = faces[:, ::-1], -n
 
     def nearest(q):
         """면을 줄이면 화소가 원래 곡면에서 몇 mm 뜨고, 그만큼 조각 경계가 톱니처럼 흔들린다.

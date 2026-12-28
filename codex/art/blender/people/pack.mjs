@@ -40,6 +40,8 @@ for (const file of readdirSync(built).filter((name) => name.endsWith(".glb")).so
     clips: report.clips,
     ...(report.offset ? { offset: report.offset } : {}),
     ...(report.collar ? { collar: report.collar } : {}),
+    ...(Object.keys(report.walk?.paces ?? {}).length ? { paces: report.walk.paces } : {}),
+    ...(report.blink ? { blink: report.blink } : {}),
   };
   console.log(name, statSync(join(built, file)).size, "->", statSync(join(out, file)).size);
 }

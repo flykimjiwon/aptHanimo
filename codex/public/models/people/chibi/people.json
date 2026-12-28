@@ -7,6 +7,14 @@
    "walk",
    "idle",
    "hold_r"
+  ],
+  "paces": {
+   "hold_r": 0.565
+  },
+  "blink": [
+   0,
+   -0.052,
+   0
   ]
  },
  "dad": {
@@ -16,20 +24,25 @@
   "clips": [
    "walk",
    "idle"
+  ],
+  "blink": [
+   0,
+   -0.084,
+   0
   ]
  },
  "dog": {
   "label": "강아지",
-  "height": 0.57,
-  "stride": 0.603,
+  "height": 0.485,
+  "stride": 0.473,
   "clips": [
    "walk",
    "idle"
   ],
   "collar": [
    0,
-   0.4974,
-   0.2274
+   0.4157,
+   0.1853
   ]
  },
  "girl": {
@@ -40,6 +53,14 @@
    "walk",
    "idle",
    "hold_r"
+  ],
+  "paces": {
+   "hold_r": 0.587
+  },
+  "blink": [
+   0,
+   -0.055,
+   0
   ]
  },
  "grandma": {
@@ -68,6 +89,14 @@
    "walk",
    "idle",
    "hold_r"
+  ],
+  "paces": {
+   "hold_r": 1.03
+  },
+  "blink": [
+   0,
+   -0.083,
+   0
   ]
  },
  "mom": {
@@ -79,20 +108,28 @@
    "idle",
    "push",
    "hold_l"
+  ],
+  "paces": {
+   "hold_l": 0.979
+  },
+  "blink": [
+   0,
+   -0.078,
+   0
   ]
  },
  "puppy": {
   "label": "강아지",
-  "height": 0.307,
-  "stride": 0.298,
+  "height": 0.276,
+  "stride": 0.253,
   "clips": [
    "walk",
    "idle"
   ],
   "collar": [
    0,
-   0.2619,
-   0.1212
+   0.2329,
+   0.1057
   ]
  },
  "stroller": {
@@ -113,6 +150,11 @@
   "clips": [
    "walk",
    "idle"
+  ],
+  "blink": [
+   0,
+   -0.081,
+   0
   ]
  },
  "walker": {
@@ -122,6 +164,11 @@
   "clips": [
    "walk",
    "idle"
+  ],
+  "blink": [
+   0,
+   -0.078,
+   0
   ]
  },
  "woman": {
@@ -132,6 +179,14 @@
    "walk",
    "idle",
    "hold_l"
+  ],
+  "paces": {
+   "hold_l": 1.03
+  },
+  "blink": [
+   0,
+   -0.078,
+   0
   ]
  },
  "worker": {
@@ -141,6 +196,11 @@
   "clips": [
    "walk",
    "idle"
+  ],
+  "blink": [
+   0,
+   -0.082,
+   0
   ]
  }
 }

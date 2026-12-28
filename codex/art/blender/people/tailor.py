@@ -28,6 +28,7 @@ class Part:
     texel: float = 1.0
     cylinder: tuple | None = None
     bright: Callable | None = None  # 그늘을 덜 굽을 곳(0~1)
+    like: tuple | None = None  # (부품 이름, 옮길 거리): 그늘을 그 부품의 같은 자리에서 가져온다
 
 
 def smoothstep(a, b, x):

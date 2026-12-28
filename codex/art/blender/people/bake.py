@@ -85,8 +85,11 @@ def outward(v, f, n):
     return (f, n) if vol > 0 else (f[:, ::-1], -n)
 
 
-def build(parts, size=512, ao_samples=24):
-    """부품을 한 메시로 합치고 UV를 펼친 뒤 색 텍스처를 굽는다."""
+def build(parts, size=512, ao_samples=24, fine=1):
+    """부품을 한 메시로 합치고 UV를 펼친 뒤 색 텍스처를 굽는다.
+
+    fine이 2 이상이면 그 배수로 촘촘히 칠한 다음 줄인다. 색이 바뀌는 선이 계단지지 않는다.
+    """
     vs, fs, ns, ws, pid, at = [], [], [], [], [], 0
     for i, part in enumerate(parts):
         v, f, n, w = simplify(part)
@@ -105,13 +108,14 @@ def build(parts, size=512, ao_samples=24):
     me = ob.data
     me.polygons.foreach_set("use_smooth", np.ones(len(f), bool))
     me.normals_split_custom_set_from_vertices(n.tolist())
+    full, size = size, size * fine
     pos, nrm, part_at, mask = raster(uv, v, n, f, pid, size)
     img = np.zeros((size, size, 3))
     for i, part in enumerate(parts):
         here = mask & (part_at == i)
         if here.any():
             img[here] = part.paint(pos[here], nrm[here])
-    half = size // 2
+    half = full // 2
     ao = np.clip(zoom(bake_ao(ob, half, ao_samples), size / half, order=1), 0, 1)
     eye = np.isin(part_at, [i for i, p in enumerate(parts) if p.name.startswith(("eye", "glasses"))])
     face = np.isin(part_at, [i for i, p in enumerate(parts) if p.name == "face"])
@@ -120,9 +124,16 @@ def build(parts, size=512, ao_samples=24):
         here = mask & (part_at == i)
         if part.bright and here.any():
             ao[here] += (1 - ao[here]) * part.bright(pos[here])
+    for i, part in enumerate(parts):  # 속에 숨겨 둔 조각은 제 그늘이 없으니 덮을 자리의 그늘을 받는다.
+        here = mask & (part_at == i)
+        if part.like and here.any():
+            name, move = part.like
+            there = mask & (part_at == next(j for j, q in enumerate(parts) if q.name == name))
+            ao[here] = ao[there][cKDTree(pos[there]).query(pos[here] + move)[1]]
     shade = (0.42 + 0.58 * ao)[..., None]
     # 그늘은 검정이 아니라 살짝 따뜻한 쪽으로 어두워지게 한다.
     img = np.clip(img, 0, 1) * (shade ** np.array([0.86, 1.0, 1.04]))
+    img, mask = shrink(img, mask, fine)
     img = spread(img, mask)
     return ob, w, img, {"tris": len(f), "verts": len(v), "coverage": float(mask.mean())}
 
@@ -200,6 +211,17 @@ def raster(uv, v, n, f, pid, size):
         part[yy, xx] = pid[t]
         mask[yy, xx] = True
     return pos, nrm, part, mask
+
+
+def shrink(img, mask, k):
+    """k×k 화소를 하나로 모은다. 칠한 화소만, 빛의 양으로 평균해서 가장자리가 어두워지지 않는다."""
+    if k == 1:
+        return img, mask
+    s = img.shape[0] // k
+    m = mask.reshape(s, k, s, k).astype(float)
+    total = ((img**2.2).reshape(s, k, s, k, 3) * m[..., None]).sum((1, 3))
+    count = m.sum((1, 3))
+    return (total / np.maximum(count, 1)[..., None]) ** (1 / 2.2), count > 0
 
 
 def spread(img, mask):

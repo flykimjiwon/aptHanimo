@@ -8,7 +8,7 @@ import {
   Vector3,
 } from "three";
 import type { PeopleLibrary, Person } from "./models";
-import type { Member } from "./parties";
+import { type Member, strides } from "./parties";
 
 export type PartyFrame = {
   readonly delta: number;
@@ -75,21 +75,20 @@ export class PartyView {
   private readonly spots: readonly Object3D[];
   private readonly leashes: readonly { leash: Leash; owner: Person; dog: Person; spot: Object3D }[];
   private readonly cycles: number[];
-  // Hand in hand means in step: these people share one stride.
-  private readonly shared: number | null;
+  private readonly strides: readonly number[];
   private time = 0;
   private readonly hand = new Vector3();
   private readonly collar = new Vector3();
-  constructor(
-    library: PeopleLibrary,
-    private readonly members: readonly Member[],
-  ) {
+  constructor(library: PeopleLibrary, members: readonly Member[]) {
     this.group.name = "party";
     this.people = members.map((member) => library.spawn(member));
-    const holding = this.people.filter((_, i) => members[i]?.gait.startsWith("hold"));
-    this.shared = holding.length
-      ? holding.reduce((sum, person) => sum + person.stride, 0) / holding.length
-      : null;
+    this.strides = strides(
+      this.people.map((person, i) => ({
+        stride: person.stride,
+        paced: person.paced,
+        holding: members[i]?.gait.startsWith("hold") ?? false,
+      })),
+    );
     // Everyone else starts at a different point of the cycle, so nobody marches in step.
     this.cycles = members.map((member, i) => (member.gait.startsWith("hold") ? 0 : (i * 0.37) % 1));
     const leashes: { leash: Leash; owner: Person; dog: Person; spot: Object3D }[] = [],
@@ -120,14 +119,14 @@ export class PartyView {
     this.time += frame.reduced ? 0 : frame.delta;
     const blend = frame.delta === 0 ? 1 : 1 - Math.exp(-frame.delta * 7);
     this.people.forEach((person, i) => {
-      const member = this.members[i],
-        stride = member?.gait.startsWith("hold") && this.shared ? this.shared : person.stride;
+      const stride = this.strides[i] ?? person.stride;
       if (!frame.reduced) this.cycles[i] = (this.cycles[i] ?? 0) + frame.moved / stride;
       person.animate(
         this.cycles[i] ?? 0,
         this.time + i * 1.7,
         frame.moving && !frame.reduced ? 1 : 0,
         blend,
+        !frame.reduced,
       );
     });
     for (const { leash, owner, dog, spot } of this.leashes) {
