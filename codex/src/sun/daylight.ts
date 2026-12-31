@@ -63,7 +63,7 @@ type Mass = {
   readonly maxZ: number;
 };
 // Where a ray along the ground first enters an outline, in metres; Infinity when it never does.
-function entry(ring: readonly XY[], from: XY, dx: number, dz: number): number {
+export function entry(ring: readonly XY[], from: XY, dx: number, dz: number): number {
   let first = Infinity,
     crossings = 0;
   for (let i = 0; i < ring.length; i++) {
@@ -84,7 +84,12 @@ function entry(ring: readonly XY[], from: XY, dx: number, dz: number): number {
   return crossings % 2 === 1 ? 0 : first;
 }
 
-type Wall = { readonly at: XY; readonly out: XY; readonly south: number; readonly length: number };
+export type Wall = {
+  readonly at: XY;
+  readonly out: XY;
+  readonly south: number;
+  readonly length: number;
+};
 // The walls that are measured. A slab block looks out of its two long faces, so the one turned
 // more to the south is taken, and both when it runs north to south: its short south end is a
 // gable, not where its homes look out. A tower has homes all round, so its walls within sixty
@@ -121,6 +126,37 @@ function faces(walls: readonly Wall[]): Wall[] {
   }
   const most = Math.max(...walls.map((wall) => wall.south));
   return walls.filter((wall) => wall.south >= Math.min(0.5, most - 0.05));
+}
+
+// The walls of a building that its homes are taken to look out of, in pieces of at most a third
+// of a long wall, each a step outside the outline.
+export function wallsOf(building: SpatialBuilding): Wall[] {
+  const { ring } = building,
+    turn = ring.reduce((sum, a, i) => {
+      const b = ring[(i + 1) % ring.length] ?? a;
+      return sum + a[0] * b[1] - b[0] * a[1];
+    }, 0),
+    walls: Wall[] = [];
+  ring.forEach((a, i) => {
+    const b = ring[(i + 1) % ring.length];
+    if (!b) return;
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (length < 4) return;
+    // Outward, whichever way round the outline was drawn.
+    const side = turn > 0 ? 1 : -1,
+      out: XY = [((b[1] - a[1]) / length) * side, (-(b[0] - a[0]) / length) * side];
+    for (const share of length > 24 ? [0.25, 0.5, 0.75] : [0.5])
+      walls.push({
+        at: [
+          a[0] + (b[0] - a[0]) * share + out[0] * 0.3,
+          a[1] + (b[1] - a[1]) * share + out[1] * 0.3,
+        ],
+        out,
+        south: out[1],
+        length: length / (length > 24 ? 3 : 1),
+      });
+  });
+  return walls.length === 0 ? [] : faces(walls);
 }
 
 export function daylight(world: SpatialWorld): DaylightReport {
@@ -180,32 +216,8 @@ export function daylight(world: SpatialWorld): DaylightReport {
   for (const building of world.buildings) {
     if (building.kind !== "core") continue;
     const { ring } = building,
-      turn = ring.reduce((sum, a, i) => {
-        const b = ring[(i + 1) % ring.length] ?? a;
-        return sum + a[0] * b[1] - b[0] * a[1];
-      }, 0),
-      walls: Wall[] = [];
-    ring.forEach((a, i) => {
-      const b = ring[(i + 1) % ring.length];
-      if (!b) return;
-      const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if (length < 4) return;
-      // Outward, whichever way round the outline was drawn.
-      const side = turn > 0 ? 1 : -1,
-        out: XY = [((b[1] - a[1]) / length) * side, (-(b[0] - a[0]) / length) * side];
-      for (const share of length > 24 ? [0.25, 0.5, 0.75] : [0.5])
-        walls.push({
-          at: [
-            a[0] + (b[0] - a[0]) * share + out[0] * 0.3,
-            a[1] + (b[1] - a[1]) * share + out[1] * 0.3,
-          ],
-          out,
-          south: out[1],
-          length: length / (length > 24 ? 3 : 1),
-        });
-    });
-    if (walls.length === 0) continue;
-    const facing = faces(walls);
+      facing = wallsOf(building);
+    if (facing.length === 0) continue;
     const foot = base(ring),
       total = facing.reduce((sum, wall) => sum + wall.length, 0),
       hours = (share: number): number => {

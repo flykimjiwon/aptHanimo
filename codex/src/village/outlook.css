@@ -1,0 +1,166 @@
+/* The outlook from a floor. Spacing follows the page's 4px steps, like the sunlight panel. */
+.v-out {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 24px 8px;
+  word-break: keep-all;
+}
+.v-out summary {
+  min-height: 44px;
+  padding: 12px 0;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.v-out-brief {
+  font-weight: 400;
+  color: var(--v-muted);
+}
+.v-out-lead,
+.v-out-note,
+.v-out-figure figcaption {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--v-muted);
+}
+.v-out-note {
+  margin: 12px 0 8px;
+  font-size: 13px;
+}
+.v-out-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+.v-out-controls label {
+  font-weight: 700;
+}
+.v-out-controls select {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 12px;
+  border-radius: 12px;
+}
+.v-out-controls input[type="range"] {
+  flex: 1 1 200px;
+  min-width: 160px;
+  min-height: 44px;
+  accent-color: var(--v-green);
+}
+.v-out-controls output {
+  min-width: 136px;
+  font-variant-numeric: tabular-nums;
+}
+.v-out-faces {
+  display: flex;
+  gap: 8px;
+}
+.v-out-faces button,
+#v-out-clear {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+}
+.v-out-faces button[aria-pressed="true"] {
+  border-color: var(--v-green);
+  box-shadow: inset 0 0 0 1px var(--v-green);
+  background: var(--v-wash);
+  font-weight: 700;
+}
+.v-out-text {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 1.7;
+}
+/* One bar a direction, left to right as seen from inside; its height is how far the eye gets. */
+.v-out-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 72px;
+  padding: 0 0 2px;
+  border-bottom: 1px solid color-mix(in srgb, var(--v-muted) 40%, transparent);
+}
+.v-out-bars span {
+  flex: 1 1 0;
+  min-width: 2px;
+  border-radius: 3px 3px 0 0;
+}
+.v-out-bars [data-ends="open"],
+.v-out-key [data-ends="open"]::before {
+  background: #3f9b6b;
+}
+.v-out-bars [data-ends="building"],
+.v-out-key [data-ends="building"]::before {
+  background: #e0803c;
+}
+.v-out-bars [data-ends="ground"],
+.v-out-key [data-ends="ground"]::before {
+  background: #9a7a52;
+}
+.v-out-bars [data-ends="edge"],
+.v-out-key [data-ends="edge"]::before {
+  background: #8f989c;
+}
+.v-out-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 8px 0 12px;
+  font-size: 12px;
+  color: var(--v-muted);
+}
+.v-out-key [data-ends]::before {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 2px;
+  content: "";
+}
+.v-out-axis {
+  margin-left: auto;
+}
+.v-out-figure {
+  margin: 0;
+}
+.v-out-picture {
+  position: relative;
+}
+/* The name of the dashed line in the picture, sitting just above it. */
+.v-out-level {
+  position: absolute;
+  left: 8px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, white 86%, transparent);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  color: #20463a;
+  transform: translateY(-24px);
+  pointer-events: none;
+}
+.v-out-picture canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid color-mix(in srgb, var(--v-muted) 30%, transparent);
+  border-radius: 16px;
+}
+.v-out-figure figcaption {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+@media (max-width: 700px) {
+  .v-out {
+    padding: 0 16px 8px;
+  }
+  .v-out-axis {
+    margin-left: 0;
+  }
+}

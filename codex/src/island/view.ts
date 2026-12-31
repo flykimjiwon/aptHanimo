@@ -3,7 +3,9 @@ import {
   Box3,
   Group,
   Matrix4,
+  type Object3D,
   PCFShadowMap,
+  PerspectiveCamera,
   Scene,
   Vector2,
   Vector3,
@@ -286,6 +288,81 @@ export class IslandView {
   }
   play(): void {
     this.frames.play();
+  }
+  // One picture of the scene as someone standing at `eye` and looking towards `towards` sees it,
+  // `across` degrees wide where the stage is wide enough. It is drawn on the stage's own canvas,
+  // so the light and colours are the stage's, and copied off before the usual view is drawn
+  // again in the same turn: nothing of it shows on the stage. `hidden` is left out of it. Where
+  // the stage is taller than a landscape picture, the middle band of it is kept. With `level`,
+  // a dashed line marks the height of the eye across the picture.
+  picture(
+    eye: Vector3,
+    towards: Vector3,
+    {
+      sky,
+      hidden = [],
+      level = false,
+      across = 100,
+      width = 720,
+    }: {
+      readonly sky: string;
+      readonly hidden?: readonly Object3D[];
+      readonly level?: boolean;
+      readonly across?: number;
+      readonly width?: number;
+    },
+  ): HTMLCanvasElement | null {
+    const { x, y } = this.viewport;
+    if (!x || !y) return null;
+    const canvas = document.createElement("canvas"),
+      context = canvas.getContext("2d");
+    if (!context) return null;
+    const aspect = x / y,
+      shape = Math.max(aspect, 1.6),
+      upright = Math.min(
+        100,
+        (2 * Math.atan(Math.tan((across * Math.PI) / 360) / aspect) * 180) / Math.PI,
+      ),
+      camera = new PerspectiveCamera(upright, aspect, 0.3, 4000),
+      shown = hidden.map((object) => object.visible);
+    camera.position.copy(eye);
+    camera.lookAt(towards);
+    camera.updateMatrixWorld();
+    for (const object of hidden) object.visible = false;
+    // From a window everything is near enough for its full shape.
+    applyLevels(this.land, 2 * FAR);
+    this.cutaway.aim(this.camera, null, 0);
+    this.renderer.render(this.scene, camera);
+    const source = this.renderer.domElement,
+      band = Math.round(source.width / shape),
+      top = Math.round((source.height - band) / 2);
+    canvas.width = width;
+    canvas.height = Math.round(width / shape);
+    context.fillStyle = sky;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(source, 0, top, source.width, band, 0, 0, canvas.width, canvas.height);
+    if (level) {
+      // Far away and level with the eye: where that falls in the picture is the eye's height.
+      const far = towards.clone().sub(eye).setY(0).normalize().multiplyScalar(1e5).add(eye),
+        line = ((((1 - far.project(camera).y) / 2) * source.height - top) * canvas.height) / band;
+      if (line > 0 && line < canvas.height) {
+        context.strokeStyle = "rgba(32, 70, 58, 0.8)";
+        context.lineWidth = 2;
+        context.setLineDash([10, 7]);
+        context.beginPath();
+        context.moveTo(0, line);
+        context.lineTo(canvas.width, line);
+        context.stroke();
+        // Where the line is, as a share of the height, for whoever labels it.
+        canvas.dataset.level = (line / canvas.height).toFixed(4);
+      }
+    }
+    hidden.forEach((object, i) => {
+      object.visible = shown[i] ?? true;
+    });
+    applyLevels(this.land, this.scale);
+    this.draw();
+    return canvas;
   }
   // Draws again after something in the scene has changed.
   render(): void {

@@ -4,7 +4,7 @@ import { complexSchema } from "../community/schema";
 import { disposeIsland } from "../island/dispose";
 import type { VillageKit } from "../island/kit";
 import { PALETTES } from "../island/palettes";
-import { buildingCenter, type IslandSite } from "../island/site";
+import { buildingBase, buildingCenter, type IslandSite } from "../island/site";
 import { type TownRect, townRect } from "../island/town";
 import { IslandView } from "../island/view";
 import { type Land, NO_LAND } from "../land/data";
@@ -30,8 +30,10 @@ import { NO_STREET, type Street } from "../street/data";
 import { SignalLamps } from "../street/lamps";
 import { Streets, streetscape } from "../street/streetscape";
 import { type DaylightReport, daylight, sunDirection } from "../sun/daylight";
+import { clearFrom, floorsOf, type Outlook, outlook, outlookFaces } from "../sun/outlook";
 import { buddyCompanion, peopleCompanion } from "./companion";
 import type { Pose, Preferences } from "./options";
+import { outlookFan } from "./outlook-scene";
 import { bindPicking } from "./picking";
 import { VillageRoute } from "./route";
 import { element } from "./shell";
@@ -473,6 +475,77 @@ export class VillageSession {
     this.sunlight ??= daylight(this.world);
     return this.sunlight;
   }
+  // What can be asked about a building's outlook: its floors by height and the faces looked from.
+  outlookAbout(id: string): { floors: number; sides: string[] } | null {
+    const building = this.world.buildings.find((b) => b.id === id && b.kind === "core");
+    if (!building) return null;
+    const sides = outlookFaces(building).map((face) => face.side);
+    return sides.length ? { floors: floorsOf(building), sides } : null;
+  }
+  // The lowest floor from which half the directions are open. Worked out once a face.
+  outlookClear(id: string, face = 0): number | null {
+    const key = `${id}:${face}`;
+    if (!this.cleared.has(key)) this.cleared.set(key, clearFrom(this.world, id, 0.5, face));
+    return this.cleared.get(key) ?? null;
+  }
+  private readonly cleared = new Map<string, number | null>();
+  private fan: Group | null = null;
+  private fanOf = "";
+  // Shows the outlook from a floor: a fan over the scene at eye level, and a picture taken from
+  // there. The scene's relief is 35% of the real one, so on slopes the picture and the numbers,
+  // which use real heights, can differ.
+  showOutlook(
+    id: string,
+    floor: number,
+    face = 0,
+  ): { seen: Outlook; picture: HTMLCanvasElement | null } | null {
+    const building = this.world.buildings.find((b) => b.id === id && b.kind === "core"),
+      seen = building ? outlook(this.world, id, floor, face) : null;
+    if (!building || !seen) {
+      this.hideOutlook();
+      return null;
+    }
+    const y = buildingBase(this.world, building) + seen.eye,
+      { at, out } = seen.face,
+      key = `${id}:${face}`;
+    if (this.fan) {
+      this.view.scene.remove(this.fan);
+      disposeIsland(this.fan);
+    }
+    this.fan = outlookFan(seen, y);
+    this.view.scene.add(this.fan);
+    // The camera moves when another building or face is chosen, not with every floor.
+    if (this.fanOf !== key) {
+      this.fanOf = key;
+      this.view.following = false;
+      this.view.rig.focus(
+        new Vector3(at[0] + out[0] * 90, y, at[1] + out[1] * 90),
+        Math.min(this.view.controls.maxZoom, this.view.rig.zoomFor(420)),
+      );
+    }
+    // People are drawn larger than life from afar; in the picture they are their own size. The
+    // next frame of the stage sizes them again.
+    this.actor.group.scale.setScalar(this.actor.people ? 1 : 0.42);
+    this.residents?.scale(1);
+    this.status.textContent = `${buildingLabel(building.name, this.names).full} ${seen.floor}층 눈높이에 부채꼴로 표시했어요. 초록은 300m 넘게 트인 방향, 주황은 건물에 막힌 방향이에요.`;
+    // A step and a half out of the wall, so that balconies and frames do not fill the picture,
+    // looking a little below level, as from a window.
+    const eye = new Vector3(at[0] + out[0] * 1.5, y, at[1] + out[1] * 1.5),
+      picture = this.view.picture(
+        eye,
+        new Vector3(at[0] + out[0] * 100, y - 12, at[1] + out[1] * 100),
+        { sky: PALETTES[this.preferences.theme].sky, hidden: [this.fan], level: true },
+      );
+    return { seen, picture };
+  }
+  hideOutlook(): void {
+    if (!this.fan) return;
+    this.view.scene.remove(this.fan);
+    disposeIsland(this.fan);
+    this.fan = null;
+    this.fanOf = "";
+    this.view.render();
+  }
   // Lights the model as on the shortest day at an hour of solar time, or as usual again.
   showSun(hour: number | null, clock = ""): void {
     this.sunHour = hour;
@@ -624,6 +697,7 @@ export class VillageSession {
     this.closed = true;
     this.events.abort();
     this.route.dispose();
+    if (this.fan) disposeIsland(this.fan);
     this.residents?.dispose();
     if (this.places) disposeIsland(this.places);
     // Shared models outlive this view, so their GPU copies are dropped before it goes.

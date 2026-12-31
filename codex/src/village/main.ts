@@ -13,6 +13,7 @@ import { loadStreet } from "../street/data";
 import { loadWorldIndex, REFERENCE_WORLD_IDS, type WorldEntry, worldFacts } from "../worlds";
 import { bindNeighborhood } from "./neighborhood";
 import { poseSchema, preferenceSchema, preferenceUrl, readPreferences } from "./options";
+import { bindOutlook } from "./outlook";
 import { bindPad } from "./pad";
 import { VillageSession } from "./session";
 import { element, villageShell } from "./shell";
@@ -37,6 +38,7 @@ const signal = events.signal;
 const refreshNeighborhood = bindNeighborhood(() => session, signal);
 bindPad(() => session, signal);
 const refreshSunlight = bindSunlight(() => session);
+const refreshOutlook = bindOutlook(() => session, signal);
 const refreshWalks = bindWalks(
   () => session,
   () => preferences,
@@ -205,6 +207,7 @@ async function openComplex(): Promise<void> {
   session = null;
   refreshNeighborhood();
   refreshWalks();
+  refreshOutlook();
   element("#v-approach", HTMLButtonElement).hidden = true;
   element(".v-bottom", HTMLElement).inert = true;
   element(".v-camera", HTMLElement).inert = true;
@@ -239,6 +242,7 @@ async function openComplex(): Promise<void> {
     refreshNeighborhood();
     refreshWalks();
     refreshSunlight();
+    refreshOutlook();
     void populate(session);
     element("#v-title", HTMLElement).textContent = world.name;
     describeSources(world);
