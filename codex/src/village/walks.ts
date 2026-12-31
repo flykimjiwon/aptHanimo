@@ -44,6 +44,8 @@ export function describeWalk(item: Destination): string {
     metres(walk.metres),
     walk.climb >= 5 ? `오르막 ${Math.round(walk.climb)}m` : "거의 평지",
     walk.steps > 0 ? `계단 ${walk.steps}곳` : "",
+    walk.bridges > 0 ? `육교 ${walk.bridges}곳` : "",
+    walk.tunnels > 0 ? `지하보도 ${walk.tunnels}곳` : "",
     walk.crossings > 0 ? `횡단보도 ${walk.crossings}곳` : "",
     walk.signals > 0 ? `신호등 ${walk.signals}곳` : "",
   ]
@@ -58,6 +60,9 @@ export function cautionWalk(item: Destination): string {
       ? ""
       : `가까운 횡단보도가 지도에 없어 돌아가요. 바로 건너면 ${metres(item.shortcut)}쯤이에요.`,
     item.walk.bare > 0 ? `횡단보도가 지도에 없는 큰길을 ${item.walk.bare}번 건너요.` : "",
+    item.walk.bridges + item.walk.tunnels > 0
+      ? "육교·지하보도에 승강기나 경사로가 있는지는 지도에 없어요."
+      : "",
   ]
     .filter(Boolean)
     .join(" ");

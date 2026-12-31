@@ -24,6 +24,8 @@ import { Lights } from "./lights";
 import { type CarKind, layLot, type ParkedCar, parkAlong, wallsOf } from "./parking";
 import { RoadMap, type RoadPiece, seeded } from "./roads";
 import { hangSigns, type ShopSign } from "./shops";
+import { spanScenery } from "./span-scenery";
+import { Spans } from "./spans";
 
 const LIFT = 0.03;
 
@@ -50,6 +52,8 @@ function streetMaterials(palette: IslandPalette): ReadonlyMap<string, MeshStanda
 // What does not change with the colours or the drawn area is worked out once per place.
 export class Streets {
   readonly roads: RoadMap;
+  // Footbridges and underpasses.
+  readonly spans: Spans;
   readonly crossings: readonly Crossing[];
   readonly signs: ReadonlyMap<string, readonly ShopSign[]>;
   readonly posts: ReturnType<typeof signalPosts>;
@@ -59,6 +63,7 @@ export class Streets {
     readonly street: Street,
   ) {
     this.roads = new RoadMap(world);
+    this.spans = new Spans(world, street, this.roads);
     this.crossings = layCrossings(street, this.roads);
     this.signs = hangSigns(world, street, this.roads);
     this.posts = signalPosts(this.crossings, street, this.roads);
@@ -318,6 +323,10 @@ export function streetscape(
     cars: cars.length,
     signs: [...streets.signs.values()].reduce((sum, list) => sum + list.length, 0),
   };
+  if (streets.spans.pieces.length > 0)
+    group.add(
+      spanScenery(streets.spans, { palette, heightAt, drawn, paved: (p) => roads.paved(p) }),
+    );
   if (!kit) return group;
   const materials = streetMaterials(palette),
     put = (position: XY, facing: XY, lift = 0): Matrix4 => {

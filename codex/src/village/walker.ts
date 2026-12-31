@@ -14,6 +14,8 @@ export class VillageWalker {
   private companion: Companion;
   // A walk outside the island follows a fixed line instead of the island's own navigation.
   private trail: Trail | null = null;
+  // Height of a footbridge under the feet, by metres walked along the trail; null on the ground.
+  private levels: ((progress: number) => number | null) | null = null;
   private progress = 0;
   private direction: 1 | -1 = 1;
   private heading = 0;
@@ -59,7 +61,7 @@ export class VillageWalker {
     const p = this.trail.at(this.progress);
     return {
       x: p.x,
-      y: this.navigation.heightAt([p.x, p.z]),
+      y: this.levels?.(this.progress) ?? this.navigation.heightAt([p.x, p.z]),
       z: p.z,
       heading: this.direction > 0 ? p.heading : p.heading + Math.PI,
     };
@@ -94,11 +96,12 @@ export class VillageWalker {
     this.update(0, [0, 0], false);
   }
   // Starts from where the group stands now; `leave` brings it back to that spot.
-  travel(trail: Trail): void {
+  travel(trail: Trail, levels: ((progress: number) => number | null) | null = null): void {
     this.leave();
     this.pause();
     this.targets = [];
     this.trail = trail;
+    this.levels = levels;
     this.progress = 0;
     this.direction = 1;
     this.pose = "auto";
@@ -110,6 +113,7 @@ export class VillageWalker {
   leave(): void {
     if (!this.trail) return;
     this.trail = null;
+    this.levels = null;
     this.waiting = false;
     this.active = false;
     this.state = "idle";
@@ -257,7 +261,8 @@ export class VillageWalker {
       pace === null || delta === 0
         ? p.heading
         : turnTowards(this.heading, p.heading, delta * 5 * this.rate);
-    this.group.position.set(p.x, this.ground?.([p.x, p.z]) ?? p.y + 0.35, p.z);
+    const deck = this.trail ? this.levels?.(this.progress) : null;
+    this.group.position.set(p.x, deck ?? this.ground?.([p.x, p.z]) ?? p.y + 0.35, p.z);
     this.group.rotation.y = this.heading;
     this.companion.animate({
       pose: this.arrivalTime > 0 ? "happy" : this.pose,

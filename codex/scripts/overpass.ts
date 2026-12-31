@@ -88,6 +88,42 @@ async function ask(label: string, query: string, patience: number): Promise<stri
   }
   throw new Error(`${label}: ${failures.join(" | ")}`);
 }
+// Answers a question from an answer that is already kept, for the worlds where no answer to the
+// question itself is kept yet. `keep` picks the elements the question asks for and `tags` the
+// tags it needs; nothing else is copied. No server is asked for those worlds.
+export async function derive(
+  worlds: readonly SpatialWorld[],
+  name: string,
+  from: string,
+  keep: (tags: Readonly<Record<string, string>>, type: string) => boolean,
+  tags: readonly string[],
+): Promise<string[]> {
+  const done: string[] = [];
+  for (const world of worlds) {
+    const target = new URL(`${world.id}-${name}.json`, RAW),
+      source = Bun.file(new URL(`${world.id}-${from}.json`, RAW));
+    if ((await Bun.file(target).exists()) || !(await source.exists())) continue;
+    // A name cut in half somewhere in the kept answer does not matter: only plain tags are read.
+    const answer = answerSchema.parse(
+      JSON.parse(new TextDecoder("utf-8").decode(await source.arrayBuffer())),
+    );
+    await writeFile(
+      target,
+      JSON.stringify({
+        osm3s: answer.osm3s,
+        elements: answer.elements
+          .filter((element) => keep(element.tags, element.type))
+          .map(({ type, id, tags: all }) => ({
+            type,
+            id,
+            tags: Object.fromEntries(tags.flatMap((tag) => (all[tag] ? [[tag, all[tag]]] : []))),
+          })),
+      }),
+    );
+    done.push(world.id);
+  }
+  return done;
+}
 // One small request per world, one at a time: the public servers refuse the combined query.
 // Each answer is cached (git-ignored), so an interrupted run continues where it stopped.
 export async function collect(

@@ -2,6 +2,7 @@ import { heightAt } from "../spatial/height";
 import type { SpatialPath, SpatialWorld, XY } from "../spatial/types";
 import type { Crossing } from "../street/crossings";
 import { RoadMap, wayOf } from "../street/roads";
+import type { Spans } from "../street/spans";
 import { type Gate, resample, rounded, Trail } from "./trail";
 import { Walls } from "./walls";
 
@@ -31,6 +32,9 @@ export type StreetWalk = {
   readonly crossings: number;
   readonly signals: number;
   readonly bare: number;
+  // Footbridges walked over and underpasses walked through.
+  readonly bridges: number;
+  readonly tunnels: number;
   // How far the last mapped way is from the destination point.
   readonly gap: number;
   readonly target: XY;
@@ -151,14 +155,19 @@ export class StreetReach {
       line = this.graph.line(nodes, start);
     if (gap <= beside && gap > 0.5) line.finish(target, short);
     if (line.points.length < 2) return null;
+    const { world, spans } = this.graph,
+      over = spans?.along(line.points, (p) => heightAt(world, p[0], p[1]));
     return {
       line: line.points,
       metres: new Trail(line.points).length,
-      climb: climbAlong(this.graph.world, line.points),
+      // The stairs of a footbridge are a climb the ground does not show.
+      climb: climbAlong(world, line.points) + (over?.climb ?? 0),
       steps: line.steps,
       crossings: line.crossings.length,
       signals: line.crossings.filter(({ crossing }) => crossing.signals).length,
       bare: line.bare,
+      bridges: over?.bridges ?? 0,
+      tunnels: over?.tunnels ?? 0,
       gap,
       target,
       trail: () => this.graph.trail(line),
@@ -241,6 +250,7 @@ export class StreetGraph {
     readonly world: SpatialWorld,
     crossings: readonly Crossing[] = [],
     roads: RoadMap | null = null,
+    readonly spans: Spans | null = null,
   ) {
     this.roads = roads ?? new RoadMap(world);
     this.walls = new Walls(world);

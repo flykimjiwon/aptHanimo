@@ -7,7 +7,8 @@ const { execFileSync } = require("node:child_process");
 const path = require("node:path");
 
 (async () => {
-  const [base, complex, out] = process.argv.slice(2);
+  // 그림 앞머리를 주지 않으면 임시 폴더에 둔다(이 폴더에 그림을 남기지 않는다).
+  const [base, complex, out = path.join(require("node:os").tmpdir(), "shadow-fresh")] = process.argv.slice(2);
   const { browser, page } = await open(base, `complex=${complex}&theme=garden&walkers=couple`);
   const stage = page.locator(".v-stage canvas");
   const settle = () => page.waitForTimeout(1500);

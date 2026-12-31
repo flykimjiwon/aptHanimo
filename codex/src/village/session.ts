@@ -55,6 +55,8 @@ export class VillageSession {
   private readonly graph: StreetGraph;
   private readonly streets: Streets;
   private surface: SurfaceIndex | null = null;
+  // Height of a footbridge on the walk to a destination, by metres walked.
+  private levels: ((progress: number) => number | null) | null = null;
   private places: Group | null = null;
   private residents: Residents | null = null;
   private lamps: SignalLamps | null = null;
@@ -82,7 +84,12 @@ export class VillageSession {
     this.site = site;
     this.preferences = preferences;
     this.streets = new Streets(world, street);
-    this.graph = new StreetGraph(world, this.streets.crossings, this.streets.roads);
+    this.graph = new StreetGraph(
+      world,
+      this.streets.crossings,
+      this.streets.roads,
+      this.streets.spans,
+    );
     this.shore = shoreReach(site.ring, land);
     this.rect = townRect(world, site, null, this.shore);
     this.actor = new VillageWalker(world, site, preferences);
@@ -307,7 +314,12 @@ export class VillageSession {
       minZ: Math.min(...zs) - WALK_MARGIN,
       maxZ: Math.max(...zs) + WALK_MARGIN,
     });
-    this.actor.travel(trail);
+    // Worked out on the ground as it is drawn now, the same the bridges are built on.
+    this.levels = this.streets.spans.along(
+      trail.points,
+      (p) => this.surface?.heightAt(p) ?? this.actor.navigation.heightAt(p),
+    ).level;
+    this.actor.travel(trail, this.levels);
     if (this.actor.rate === 1) this.actor.rate = 4;
     this.follow(10);
     this.goal.textContent = item.nearby ? `${item.name} 근처` : item.name;
@@ -322,6 +334,7 @@ export class VillageSession {
   }
   private finishTrip(): void {
     this.destination = null;
+    this.levels = null;
     this.actor.rate = 1;
     this.goal.hidden = true;
     this.reach(null);
@@ -546,6 +559,7 @@ export class VillageSession {
             ? [[p.x, p.z], ...this.actor.route]
             : [],
         this.actor.people ? 0.16 : 0.55,
+        this.destination ? this.levels : null,
       );
     }
     this.route.onGround(this.view.following);

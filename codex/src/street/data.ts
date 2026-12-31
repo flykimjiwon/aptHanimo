@@ -46,7 +46,20 @@ export const streetSchema = z.object({
   parking: z.array(z.object({ id, ring: z.array(point).min(3) })),
   shops: z.array(z.object({ id, kind: z.enum(SHOP_KINDS), position: point })),
   oneway: z.array(z.string()),
+  // Mapped ways for people on foot that pass over a road or under it, by the id of the way, and
+  // the date of the map they were read from. Their heights are not in the map.
+  bridges: z.array(z.string()).default([]),
+  tunnels: z.array(z.string()).default([]),
+  spansBase: z.string().default(""),
 });
+// Whether a mapped way passes over or under what it crosses. A boardwalk lies on the ground and
+// a passage through a building is at street level, so neither counts.
+export function spanKind(tags: Readonly<Record<string, string>>): "bridge" | "tunnel" | null {
+  const { bridge, tunnel } = tags;
+  if (tunnel && tunnel !== "no" && tunnel !== "building_passage") return "tunnel";
+  if (bridge && bridge !== "no" && bridge !== "boardwalk") return "bridge";
+  return null;
+}
 export type Street = z.infer<typeof streetSchema>;
 export type StreetShop = Street["shops"][number];
 export const NO_STREET: Street = {
@@ -57,6 +70,9 @@ export const NO_STREET: Street = {
   parking: [],
   shops: [],
   oneway: [],
+  bridges: [],
+  tunnels: [],
+  spansBase: "",
 };
 
 const AMENITY: Readonly<Record<string, ShopKind>> = {

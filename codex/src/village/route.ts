@@ -20,18 +20,29 @@ export class VillageRoute {
     this.group.name = "village-route";
   }
   // `width` is the dot radius in metres: small next to people, larger for the small friend.
-  show(points: readonly XY[], width = 0.55): void {
+  // `level` gives the height of a footbridge the way leads over, by metres along the points.
+  show(
+    points: readonly XY[],
+    width = 0.55,
+    level: ((progress: number) => number | null) | null = null,
+  ): void {
     disposeIsland(this.group);
     const last = points.at(-1);
     if (!last || points.length < 2) return;
-    const dots: XY[] = [];
+    const dots: XY[] = [],
+      walked: number[] = [];
+    let before = 0;
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1],
         b = points[i];
       if (!a || !b) continue;
-      const count = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3);
-      for (let j = 0; j < count && dots.length < 600; j++)
+      const length = Math.hypot(b[0] - a[0], b[1] - a[1]),
+        count = Math.ceil(length / 3);
+      for (let j = 0; j < count && dots.length < 600; j++) {
         dots.push([a[0] + ((b[0] - a[0]) * j) / count, a[1] + ((b[1] - a[1]) * j) / count]);
+        walked.push(before + (length * j) / count);
+      }
+      before += length;
     }
     const at = (p: XY): number => this.ground(p) ?? this.navigation.heightAt(p) + 0.6;
     const material = new MeshBasicMaterial({
@@ -47,7 +58,7 @@ export class VillageRoute {
     );
     const transform = new Object3D();
     dots.forEach((p, i) => {
-      transform.position.set(p[0], at(p) + 0.04, p[1]);
+      transform.position.set(p[0], (level?.(walked[i] ?? 0) ?? at(p)) + 0.04, p[1]);
       transform.updateMatrix();
       mesh.setMatrixAt(i, transform.matrix);
     });
