@@ -1,0 +1,142 @@
+diff --git a/codex/biome.json b/codex/biome.json
+index 7a83a95..62121c3 100644
+--- a/codex/biome.json
++++ b/codex/biome.json
+@@ -1 +1,15 @@
+-{"$schema":"https://biomejs.dev/schemas/2.2.0/schema.json","formatter":{"enabled":true,"indentStyle":"space","lineWidth":100},"linter":{"enabled":true,"rules":{"recommended":true}},"files":{"includes":["src/**","server.ts","scripts/smoke-*.mjs","scripts/community-moderate.ts","scripts/build-*.ts","scripts/overpass.ts"]}}
++{
++  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
++  "formatter": { "enabled": true, "indentStyle": "space", "lineWidth": 100 },
++  "linter": { "enabled": true, "rules": { "preset": "recommended" } },
++  "files": {
++    "includes": [
++      "src/**",
++      "server.ts",
++      "scripts/smoke-*.mjs",
++      "scripts/community-moderate.ts",
++      "scripts/build-*.ts",
++      "scripts/overpass.ts"
++    ]
++  }
++}
+diff --git a/codex/package.json b/codex/package.json
+index 61aace0..6eebf13 100644
+--- a/codex/package.json
++++ b/codex/package.json
+@@ -20,15 +20,15 @@
+     "ky": "^2.2.0",
+     "lucide": "^0.468.0",
+     "sharp": "^0.35.5",
+-    "three": "^0.180.0",
+-    "zod": "^4.1.0"
++    "three": "0.188.0",
++    "zod": "4.6.7"
+   },
+   "devDependencies": {
+-    "@biomejs/biome": "^2.2.0",
++    "@biomejs/biome": "2.6.12",
+     "@types/bun": "^1.3.0",
+-    "@types/three": "^0.180.0",
++    "@types/three": "0.188.0",
+     "axe-core": "^4.14.0",
+-    "typescript": "^5.9.0",
+-    "vite": "^7.1.0"
++    "typescript": "7.1.2",
++    "vite": "8.4.6"
+   }
+ }
+diff --git a/codex/src/island/camera.test.ts b/codex/src/island/camera.test.ts
+index c14d89b..66df972 100644
+--- a/codex/src/island/camera.test.ts
++++ b/codex/src/island/camera.test.ts
+@@ -9,6 +9,7 @@ const listener = { addEventListener() {}, removeEventListener() {} },
+   canvas = {
+     ...listener,
+     getRootNode: () => listener,
++    ownerDocument: listener,
+     style: {},
+   } as unknown as HTMLCanvasElement;
+ 
+diff --git a/codex/src/island/foliage.ts b/codex/src/island/foliage.ts
+index 3bc1fe0..c51603e 100644
+--- a/codex/src/island/foliage.ts
++++ b/codex/src/island/foliage.ts
+@@ -13,10 +13,10 @@ export function softCrown(source: BufferGeometry): BufferGeometry {
+ }
+ 
+ // The same crown with about a third of the corners, for when it is a few pixels wide.
+-export function farCrown(source: BufferGeometry): BufferGeometry {
++export async function farCrown(source: BufferGeometry): Promise<BufferGeometry> {
+   const corners = source.getAttribute("position").count;
+   if (corners < 24) return source.clone();
+-  const light = new SimplifyModifier().modify(source, Math.floor(corners * 0.62));
++  const light = await new SimplifyModifier().modify(source, Math.floor(corners * 0.62));
+   light.computeVertexNormals();
+   return light;
+ }
+diff --git a/codex/src/island/kit.ts b/codex/src/island/kit.ts
+index af4eb3f..7a45394 100644
+--- a/codex/src/island/kit.ts
++++ b/codex/src/island/kit.ts
+@@ -153,15 +153,29 @@ const SIMPLE = 13;
+ 
+ export class VillageKit {
+   private readonly parts = new Map<string, KitPiece[]>();
+-  constructor(root: Group) {
++  static async from(root: Group): Promise<VillageKit> {
++    const far = new Map<BufferGeometry, BufferGeometry>();
++    const leafy: BufferGeometry[] = [];
++    root.traverse((child) => {
++      if (child instanceof Mesh && !Array.isArray(child.material) && LEAFY.has(child.material.name))
++        leafy.push(child.geometry);
++    });
++    for (const geometry of leafy) {
++      const soft = softCrown(geometry);
++      far.set(geometry, soft);
++      far.set(soft, await farCrown(soft));
++    }
++    return new VillageKit(root, far);
++  }
++  constructor(root: Group, crowns: ReadonlyMap<BufferGeometry, BufferGeometry> = new Map()) {
+     for (const node of root.children) {
+       const pieces: KitPiece[] = [];
+       node.traverse((child) => {
+         if (!(child instanceof Mesh) || Array.isArray(child.material)) return;
+         const slot: string = child.material.name;
+         if (LEAFY.has(slot)) {
+-          const geometry = softCrown(child.geometry);
+-          pieces.push({ geometry, far: farCrown(geometry), slot });
++          const geometry = crowns.get(child.geometry) ?? softCrown(child.geometry);
++          pieces.push({ geometry, far: crowns.get(geometry) ?? null, slot });
+         } else pieces.push({ geometry: child.geometry, far: null, slot });
+       });
+       if (pieces.length > 0) this.parts.set(node.name, pieces);
+@@ -214,7 +228,7 @@ export function loadKit(url = KIT_URL): Promise<VillageKit | null> {
+   if (known) return known;
+   const next = new GLTFLoader()
+     .loadAsync(url)
+-    .then((gltf) => new VillageKit(gltf.scene))
++    .then((gltf) => VillageKit.from(gltf.scene))
+     .catch((error: unknown) => {
+       if (!(error instanceof Error)) throw error;
+       pending.delete(url);
+diff --git a/codex/src/style-lab/map-theme-types.ts b/codex/src/style-lab/map-theme-types.ts
+index df211a1..34fc85c 100644
+--- a/codex/src/style-lab/map-theme-types.ts
++++ b/codex/src/style-lab/map-theme-types.ts
+@@ -1,14 +1,5 @@
+ export type MapPattern =
+-  | "meadow"
+-  | "plain"
+-  | "paper"
+-  | "pixels"
+-  | "hatch"
+-  | "topo"
+-  | "toy"
+-  | "wash"
+-  | "lanterns"
+-  | "grid";
++  "meadow" | "plain" | "paper" | "pixels" | "hatch" | "topo" | "toy" | "wash" | "lanterns" | "grid";
+ 
+ export type MapTheme = {
+   readonly id: string;

@@ -1,0 +1,161 @@
+{
+  "measured": "2026-12-31",
+  "commit": "f420bdb",
+  "machine": "4 cores, no graphics card, Chromium with the SwiftShader software renderer, 1280x800, pixel ratio 1",
+  "baseline": {
+    "versions": {
+      "three": "0.180.0",
+      "vite": "7.3.7",
+      "typescript": "5.9.3",
+      "@biomejs/biome": "2.5.15",
+      "zod": "4.6.5",
+      "bun": "1.4.5"
+    },
+    "checks": {
+      "test": { "pass": 227, "fail": 0, "expects": 148101, "seconds": 19.7 },
+      "tsc": { "errors": 0, "seconds": 5.3 },
+      "lint": { "errors": 0, "warnings": 26, "infos": 59 },
+      "build": { "ok": true, "seconds": 11.8, "viteSeconds": 5.72 },
+      "smoke": { "ok": true }
+    },
+    "scriptBytes": {
+      "total": 1355607,
+      "three core (solid-person)": 602562,
+      "main": 174152,
+      "view": 159776,
+      "schemas": 96743
+    }
+  },
+  "drawLoad": {
+    "note": "main is the picture itself; all adds the shadow pass. Counted on the three 0.188 build, where the main pass equals the 0.180 one (xi overview: 212 calls on both).",
+    "complexes": [
+      {
+        "id": "xi",
+        "name": "왕십리자이",
+        "buildings": 7,
+        "overview": { "main": [212, 250446], "all": [375, 455100] },
+        "walking": { "main": [58, 81101], "all": [153, 178976] }
+      },
+      {
+        "id": "a10024503",
+        "name": "아크로 서울포레스트",
+        "buildings": 2,
+        "overview": { "main": [244, 198998], "all": [454, 361950] },
+        "walking": { "main": [68, 84132], "all": [153, 160688] }
+      },
+      {
+        "id": "a13824006",
+        "name": "잠실파크리오",
+        "buildings": 66,
+        "overview": { "main": [907, 769862], "all": [1531, 1332908] },
+        "walking": { "main": [85, 196783], "all": [207, 352837] }
+      },
+      {
+        "id": "a10025850",
+        "name": "헬리오시티",
+        "buildings": 84,
+        "overview": { "main": [1087, 1118153], "all": [1813, 2004332] },
+        "walking": { "main": [111, 234042], "all": [233, 359374] }
+      }
+    ],
+    "helioOverviewByTriangles": {
+      "trees (town-trees, zelkova, cherry, pine)": 439932,
+      "parked cars (sedan, suv, compact, van)": 216108,
+      "people": 65524,
+      "roads": 45328,
+      "land cover": 42126,
+      "ground": 41242,
+      "lamps": 39732,
+      "benches": 36612,
+      "everything visible": 1102399
+    },
+    "helioOverviewVisibleMeshes": 1002,
+    "smallPartsExample": "each building's entrance is 6 separate meshes of 120 triangles in total"
+  },
+  "upgradeTrial": {
+    "steps": [
+      {
+        "change": "three 0.188.0, code untouched",
+        "test": "224 pass, 3 fail",
+        "tsc": "2 errors in src/island/foliage.ts",
+        "build": "fails",
+        "why": "SimplifyModifier.modify() is async since 0.186; OrbitControls reads domElement.ownerDocument since 0.182, which the fake canvas in camera.test.ts lacks"
+      },
+      {
+        "change": "three 0.185.1, code untouched",
+        "test": "224 pass, 3 fail (the fake canvas only)",
+        "tsc": "0 errors",
+        "build": "ok",
+        "smoke": "ok"
+      },
+      {
+        "change": "three 0.188.0 with foliage.ts, kit.ts and camera.test.ts changed",
+        "test": "227 pass, 0 fail",
+        "tsc": "0 errors",
+        "lint": "0 errors",
+        "build": "ok",
+        "smoke": "ok"
+      },
+      {
+        "change": "plus vite 8.4.6, biome 2.6.12, zod 4.6.7",
+        "test": "227 pass, 0 fail",
+        "build": "ok, vite part 0.43 s (was 5.72 s)",
+        "lint": "1 error until biome migrate and one file reformatted; then 0 errors, 64 warnings, 59 infos",
+        "smoke": "ok"
+      },
+      {
+        "change": "plus typescript 7.1.2",
+        "tsc": "0 errors in 0.5 s (was 5.3 s)",
+        "test": "227 pass, 0 fail",
+        "build": "ok, whole build 1.5 s (was 11.8 s)",
+        "smoke": "ok"
+      },
+      {
+        "change": "same, run with bun 1.5.0",
+        "test": "227 pass, 0 fail",
+        "tsc": "0 errors",
+        "lint": "0 errors",
+        "build": "ok",
+        "smoke": "ok"
+      }
+    ],
+    "scriptBytesAfter": {
+      "total": 1441300,
+      "three core (solid-person)": 654118,
+      "main": 148691,
+      "view": 198141,
+      "schemas": 93978
+    },
+    "pictureDifference": {
+      "note": "meanAbs is the mean difference of colour values on a 0-255 scale; overPct is the share of pixels where any channel differs by more than 16. The same build shot twice gives 0.",
+      "three 0.180 vs 0.188": {
+        "xi overview": { "meanAbs": 0.92, "overPct": 0.18 },
+        "xi walking": { "meanAbs": 1.12, "overPct": 0.1 },
+        "helio overview": { "meanAbs": 0.92, "overPct": 0.43 },
+        "helio walking": { "meanAbs": 2.2, "overPct": 0.1 },
+        "world.html": { "meanAbs": 0.46, "overPct": 0 },
+        "island.html": { "meanAbs": 0.57, "overPct": 0.03 },
+        "style-lab.html": { "meanAbs": 0, "overPct": 0 }
+      },
+      "vite 7 vs vite 8 (both three 0.188)": {
+        "xi overview": { "meanAbs": 0, "overPct": 0 },
+        "xi walking": { "meanAbs": 0.01, "overPct": 0.01 }
+      }
+    },
+    "newConsoleWarnings": ["THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead."]
+  },
+  "openMap": {
+    "note": "OpenStreetMap through Overpass, within 650 m of the complex centre, data of 2026-12-31. The collector in scripts/collect-spatial.mjs does not keep bridge or tunnel tags yet.",
+    "counts": [
+      { "id": "xi", "footBridges": 4, "footTunnels": 0, "gates": 8, "entrances": 9, "elevators": 2 },
+      { "id": "a10025850", "footBridges": 5, "footTunnels": 2, "gates": 0, "entrances": 0, "elevators": 0 },
+      { "id": "a13824006", "footBridges": 17, "footTunnels": 13, "gates": 0, "entrances": 0, "elevators": 1 }
+    ]
+  },
+  "peopleFiles": {
+    "note": "bytes of the whole file and of the texture inside it",
+    "man": [200556, 62710],
+    "girl": [216572, 81050],
+    "dog": [101300, 33984]
+  }
+}
