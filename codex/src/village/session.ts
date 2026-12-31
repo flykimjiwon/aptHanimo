@@ -501,7 +501,11 @@ export class VillageSession {
     // The small friend is modelled 2.4 times life size; close up it stands as tall as a child.
     this.actor.group.scale.setScalar(this.actor.people ? scale : Math.max(0.42, scale / 2.4));
     this.residents?.scale(scale);
+    if (scale !== this.sized) this.view.recast();
+    this.sized = scale;
   }
+  // How much people were last enlarged; their shadows change with it.
+  private sized = 0;
   private reportTrip(): void {
     const now = this.trip,
       goal = now?.destination.walk.trail,

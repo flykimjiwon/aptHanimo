@@ -95,8 +95,9 @@ export class IslandAtmosphere {
     return this.day ? Math.max(this.reach, 420) : this.reach;
   }
   // One shadow map covers the whole island in the overview. Close up it is moved over what is
-  // on screen, otherwise a person would be smaller than a few shadow pixels.
-  frameShadow(center: Vector3, visible: number): void {
+  // on screen, otherwise a person would be smaller than a few shadow pixels. Returns whether
+  // the map now covers another piece of ground.
+  frameShadow(center: Vector3, visible: number): boolean {
     const extent = Math.min(this.reach, 2 ** Math.ceil(Math.log2(visible + 12))),
       wide = this.day || extent > this.reach * 0.6,
       grid = extent / 8,
@@ -105,7 +106,7 @@ export class IslandAtmosphere {
       y = snap(center.y),
       z = snap(center.z),
       frame = wide ? "wide" : `${extent}:${x}:${y}:${z}`;
-    if (frame === this.frame) return;
+    if (frame === this.frame) return false;
     this.frame = frame;
     const half = wide ? this.span : extent,
       camera = this.sun.shadow.camera;
@@ -125,6 +126,7 @@ export class IslandAtmosphere {
     });
     camera.updateProjectionMatrix();
     this.sun.shadow.normalBias = 0.6 * (half / this.span) + 0.01;
+    return true;
   }
   setPalette(palette: IslandPalette): void {
     this.sun.color.set(palette.night ? "#c0d9ff" : "#fff3da");

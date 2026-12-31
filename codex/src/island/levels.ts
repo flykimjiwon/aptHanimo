@@ -20,14 +20,22 @@ export function showBelow(object: Object3D, pixels: number): void {
   object.visible = false;
 }
 
-export function applyLevels(root: Object3D, pixelsPerMetre: number): void {
+// Returns whether anything is drawn differently from before.
+export function applyLevels(root: Object3D, pixelsPerMetre: number): boolean {
+  let changed = false;
   root.traverse((object) => {
-    const { hideBelow: least, showBelow: most, near, far, farBelow } = object.userData;
+    const { hideBelow: least, showBelow: most, near, far, farBelow } = object.userData,
+      shown = object.visible;
     if (typeof least === "number") object.visible = pixelsPerMetre >= least;
     if (typeof most === "number") object.visible = pixelsPerMetre < most;
-    if (object instanceof Mesh && near && far)
-      object.geometry = pixelsPerMetre < farBelow ? far : near;
+    changed ||= object.visible !== shown;
+    if (object instanceof Mesh && near && far) {
+      const shape = pixelsPerMetre < farBelow ? far : near;
+      changed ||= object.geometry !== shape;
+      object.geometry = shape;
+    }
   });
+  return changed;
 }
 // Both shapes of every mesh, so neither is left behind on the graphics card.
 export function levelGeometries(root: Group): BufferGeometry[] {

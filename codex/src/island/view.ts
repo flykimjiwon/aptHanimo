@@ -25,8 +25,9 @@ import { islandGarden } from "./garden";
 import { IslandInput } from "./input";
 import type { VillageKit } from "./kit";
 import { islandLand } from "./land";
-import { applyLevels } from "./levels";
+import { applyLevels, FAR } from "./levels";
 import type { IslandPalette } from "./palettes";
+import { ShadowUpdates } from "./shadows";
 import { buildingBase, buildingCenter, HEIGHT_SCALE, type IslandSite, XI_SITE } from "./site";
 import { islandTown, type TownRect } from "./town";
 import { IslandWalk } from "./walk";
@@ -89,6 +90,7 @@ export class IslandView {
   private labelVisibility: boolean | null = null;
   // Pixels per metre the scenery was last prepared for.
   private scale = 0;
+  private readonly shadows = new ShadowUpdates();
   get scenery(): Group {
     return this.land;
   }
@@ -125,6 +127,7 @@ export class IslandView {
     this.renderer.toneMappingExposure = 1.18;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
     this.renderer.domElement.setAttribute(
       "aria-label",
       `실제 ${world.name} 단지 윤곽과 ${world.buildings.filter((b) => b.kind === "core").length}개 동으로 만든 3D 섬`,
@@ -132,12 +135,10 @@ export class IslandView {
     this.renderer.domElement.setAttribute("role", "img");
     host.append(this.renderer.domElement);
     this.frames = new IslandFrames({
-      animated: () =>
-        this.walker.active ||
-        (this.walker.needsAnimation?.(this.reduce.matches) ?? false) ||
-        (this.crowd?.animated(this.reduce.matches) ?? false),
+      animated: () => this.lively || this.shadows.pending,
       update: (delta) => {
         const direction = this.movement.direction(this.controls.getAzimuthalAngle());
+        if (this.lively) this.shadows.step();
         for (let i = 0; i < (this.legacyWalker ? 4 : 1); i++)
           this.walker.update(delta, direction, this.reduce.matches);
         this.crowd?.update(delta, this.reduce.matches);
@@ -147,7 +148,8 @@ export class IslandView {
     const core = world.buildings.filter((b) => b.kind === "core");
     this.rig = new IslandCamera(
       this.renderer.domElement,
-      () => this.render(),
+      // Looking from elsewhere changes no shadow.
+      () => this.frames.render(),
       this.site,
       core.map((b) => {
         const c = buildingCenter(b);
@@ -188,6 +190,14 @@ export class IslandView {
         this.play();
       },
       { signal },
+    );
+  }
+  // Whether anybody is moving.
+  private get lively(): boolean {
+    return (
+      this.walker.active ||
+      (this.walker.needsAnimation?.(this.reduce.matches) ?? false) ||
+      (this.crowd?.animated(this.reduce.matches) ?? false)
     );
   }
   // Lights the scene with the sun of a given day and hour, or with the studio light again.
@@ -271,8 +281,14 @@ export class IslandView {
   play(): void {
     this.frames.play();
   }
+  // Draws again after something in the scene has changed.
   render(): void {
+    this.shadows.change();
     this.frames.render();
+  }
+  // Says that something that casts a shadow has changed, without asking for a frame.
+  recast(): void {
+    this.shadows.change();
   }
   private draw(): void {
     if (this.following) {
@@ -283,18 +299,23 @@ export class IslandView {
       scale = this.viewport.y / visible;
     if (Math.abs(scale - this.scale) > 0.05) {
       this.scale = scale;
-      applyLevels(this.land, scale);
+      if (applyLevels(this.land, scale)) this.shadows.change();
     }
     this.cutaway.aim(
       this.camera,
       this.following ? this.controls.target.clone().setY(this.controls.target.y + 0.9) : null,
       Math.min(12, Math.max(3, visible * 0.3)),
     );
-    this.atmosphere.frameShadow(
-      this.controls.target,
-      visible * Math.max(1, this.viewport.x / Math.max(1, this.viewport.y)) * 0.6,
-    );
+    if (
+      this.atmosphere.frameShadow(
+        this.controls.target,
+        visible * Math.max(1, this.viewport.x / Math.max(1, this.viewport.y)) * 0.6,
+      )
+    )
+      this.shadows.change();
     this.beforeRender?.();
+    if (this.shadows.due(performance.now(), scale < FAR))
+      this.renderer.shadowMap.needsUpdate = true;
     this.renderer.render(this.scene, this.camera);
     if (
       this.labelVisibility === this.labelsVisible &&
