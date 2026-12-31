@@ -218,6 +218,9 @@ async function openComplex(): Promise<void> {
       streetKit,
       land,
     );
+    // With `probe` in the address the session can be read from outside, to count what a view costs.
+    if (new URL(location.href).searchParams.has("probe"))
+      Reflect.set(globalThis, "__hanbakwi", session);
     refreshNeighborhood();
     refreshWalks();
     refreshSunlight();

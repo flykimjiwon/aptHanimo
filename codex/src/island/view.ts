@@ -3,7 +3,7 @@ import {
   Box3,
   Group,
   Matrix4,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   Scene,
   Vector2,
   Vector3,
@@ -124,7 +124,7 @@ export class IslandView {
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.18;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = PCFSoftShadowMap;
+    this.renderer.shadowMap.type = PCFShadowMap;
     this.renderer.domElement.setAttribute(
       "aria-label",
       `실제 ${world.name} 단지 윤곽과 ${world.buildings.filter((b) => b.kind === "core").length}개 동으로 만든 3D 섬`,

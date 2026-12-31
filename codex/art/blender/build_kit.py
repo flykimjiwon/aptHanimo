@@ -3,6 +3,7 @@
 실행:  python build_kit.py <out.glb> <report.json>
 - 모든 부품은 원점 기준, Blender -Y 가 건물 바깥(glTF +Z).
 - 재질 이름이 곧 팔레트 칸 이름이다(런타임이 색을 입힌다).
+- 이름이 _far 로 끝나는 부품은 단지 전체가 보일 때 쓰는 가벼운 모양이다.
 - 실측 자료가 아니라 연출용 모형이다.
 """
 import json, math, random, sys
@@ -12,6 +13,7 @@ from mathutils import Vector, Matrix, noise
 OUT, REPORT = sys.argv[-2], sys.argv[-1]
 SLOTS = ["wall", "trim", "glass", "accent", "roof", "metal", "dark", "soil",
          "tree", "leaf", "blossom", "wood", "lamp", "path", "play"]
+LEAFY = {"tree", "leaf", "blossom"}
 bpy.ops.wm.read_factory_settings(use_empty=True)
 MATS = {}
 for name in SLOTS:
@@ -19,9 +21,34 @@ for name in SLOTS:
     MATS[name] = m
 
 
+def thin(bm, layer, keep):
+    """둥근 수관 면만 keep 비율로 줄인 새 bmesh 를 돌려준다. 줄기와 원뿔은 그대로 둔다."""
+    crown, rest = bm.copy(), bm.copy()
+    bmesh.ops.delete(crown, geom=[f for f in crown.faces if not f[crown.faces.layers.int[layer.name]]], context="FACES")
+    bmesh.ops.delete(rest, geom=[f for f in rest.faces if f[rest.faces.layers.int[layer.name]]], context="FACES")
+    full, kept = bpy.data.meshes.new("full"), bpy.data.meshes.new("kept")
+    crown.to_mesh(full)
+    rest.to_mesh(kept)
+    crown.free()
+    rest.free()
+    ob = bpy.data.objects.new("full", full)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.modifiers.new("thin", "DECIMATE").ratio = keep
+    light = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    out = bmesh.new()
+    out.from_mesh(kept)
+    out.from_mesh(light)
+    bpy.data.objects.remove(ob)
+    for me in (full, kept, light):
+        bpy.data.meshes.remove(me)
+    bm.free()
+    return out
+
+
 class Part:
-    def __init__(self, name):
-        self.name, self.bm, self.used = name, bmesh.new(), []
+    def __init__(self, name, far=False):
+        self.name, self.bm, self.used, self.far = name, bmesh.new(), [], far
+        self.round = self.bm.faces.layers.int.new("round")
 
     def _slot(self, mat):
         if mat not in self.used:
@@ -44,6 +71,8 @@ class Part:
         self._tag({f for v in vs for f in v.link_faces}, mat)
 
     def cyl(self, mat, c, r1, r2, h, seg=8, rot=None):
+        if self.far and mat in LEAFY:
+            seg = 5
         r = bmesh.ops.create_cone(self.bm, cap_ends=True, segments=seg, radius1=r1, radius2=r2, depth=h)
         vs = r["verts"]
         if rot:
@@ -59,10 +88,15 @@ class Part:
             v.co *= 1 + n * rough
         bmesh.ops.scale(self.bm, vec=Vector(s), verts=vs)
         bmesh.ops.translate(self.bm, vec=Vector(c), verts=vs)
-        self._tag({f for v in vs for f in v.link_faces}, mat)
+        faces = {f for v in vs for f in v.link_faces}
+        self._tag(faces, mat)
+        for f in faces:
+            f[self.round] = 1
 
-    def finish(self):
+    def finish(self, keep=None):
         bmesh.ops.triangulate(self.bm, faces=self.bm.faces[:])
+        if keep is not None:
+            self.bm = thin(self.bm, self.round, keep)
         self.bm.normal_update()
         me = bpy.data.meshes.new(self.name)
         self.bm.to_mesh(me)
@@ -92,6 +126,12 @@ def part(name, build):
     p = Part(name)
     build(p)
     report[name] = p.finish()
+
+def far_part(name, build, keep=None):
+    """같은 부품의 가벼운 모양. keep 을 주면 둥근 수관의 면을 그 비율만 남긴다."""
+    p = Part(f"{name}_far", far=True)
+    build(p)
+    report[p.name] = p.finish(keep)
 
 # ───────── 입면 부품 (폭 4.3, 층고 4.4 격자에 맞춤. y<0 이 바깥) ─────────
 def bay_window(p):
@@ -153,6 +193,7 @@ def tree_zelkova(p):   # 느티나무형: 넓은 수관
     p.blob("tree", (0.2, -1.3, 4.9), (1.7, 1.6, 1.3), 4)
     p.blob("leaf", (-0.2, 0.3, 7.5), (1.6, 1.6, 1.3), 5)
 part("tree_zelkova", tree_zelkova)
+far_part("tree_zelkova", tree_zelkova, 0.38)
 
 def tree_pine(p):      # 소나무형: 층층 수관
     p.cyl("soil", (0, 0, 2.6), 0.34, 0.16, 5.2, 7)
@@ -160,6 +201,7 @@ def tree_pine(p):      # 소나무형: 층층 수관
         p.cyl("tree" if i % 2 == 0 else "leaf", (0, 0, z), r, r * 0.22, 2.0, 8)
     p.cyl("leaf", (0, 0, 8.5), 0.6, 0.02, 1.4, 7)
 part("tree_pine", tree_pine)
+far_part("tree_pine", tree_pine)
 
 def tree_cherry(p):    # 벚나무형: 꽃 수관
     p.cyl("soil", (0, 0, 1.5), 0.3, 0.2, 3.0, 7)
@@ -170,12 +212,18 @@ def tree_cherry(p):    # 벚나무형: 꽃 수관
     p.blob("blossom", (-1.3, -0.4, 5.0), (1.5, 1.5, 1.1), 13)
     p.blob("leaf", (0.1, 0.6, 5.8), (1.3, 1.3, 0.9), 14)
 part("tree_cherry", tree_cherry)
+far_part("tree_cherry", tree_cherry, 0.38)
 
 def shrub(p):
     p.blob("tree", (0, 0, 0.55), (1.1, 1.0, 0.7), 21, 0.22, 1)
     p.blob("leaf", (0.7, 0.3, 0.45), (0.7, 0.7, 0.5), 22, 0.22, 1)
     p.blob("leaf", (-0.6, -0.3, 0.5), (0.7, 0.6, 0.55), 23, 0.22, 1)
 part("shrub", shrub)
+
+def shrub_far(p):      # 덩어리 둘로
+    p.blob("tree", (0.05, 0, 0.55), (1.15, 1.05, 0.72), 21, 0.22, 1)
+    p.blob("leaf", (0.1, 0.05, 0.5), (1.3, 0.75, 0.52), 22, 0.22, 1)
+part("shrub_far", shrub_far)
 
 def flowerbed(p):
     p.box("wood", (0, 0, 0.2), (3.2, 1.4, 0.4))

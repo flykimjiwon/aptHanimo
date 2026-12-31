@@ -1,4 +1,4 @@
-import { ACESFilmicToneMapping, Color, PCFSoftShadowMap, WebGLRenderer } from "three";
+import { ACESFilmicToneMapping, Color, PCFShadowMap, WebGLRenderer } from "three";
 import { GraphicsUnavailableError } from "../world-errors";
 import type { CameraRig } from "./camera";
 import type { WorldPresentation } from "./presentation";
@@ -36,7 +36,7 @@ export function createSceneRenderer(host: HTMLElement): WebGLRenderer {
     throw new GraphicsUnavailableError(error);
   }
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFSoftShadowMap;
+  renderer.shadowMap.type = PCFShadowMap;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.setClearColor(new Color("#e8eee3"), 0);

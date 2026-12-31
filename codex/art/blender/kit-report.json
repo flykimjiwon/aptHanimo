@@ -94,6 +94,21 @@
     "leaf"
    ]
   },
+  "tree_zelkova_far": {
+   "triangles": 208,
+   "overlapping_faces": 0,
+   "zero_area_faces": 0,
+   "size": [
+    6.79,
+    5.78,
+    8.8
+   ],
+   "materials": [
+    "soil",
+    "tree",
+    "leaf"
+   ]
+  },
   "tree_pine": {
    "triangles": 160,
    "overlapping_faces": 0,
@@ -101,6 +116,21 @@
    "size": [
     4.8,
     4.8,
+    9.2
+   ],
+   "materials": [
+    "soil",
+    "tree",
+    "leaf"
+   ]
+  },
+  "tree_pine_far": {
+   "triangles": 104,
+   "overlapping_faces": 0,
+   "zero_area_faces": 0,
+   "size": [
+    4.57,
+    4.34,
     9.2
    ],
    "materials": [
@@ -124,6 +154,21 @@
     "leaf"
    ]
   },
+  "tree_cherry_far": {
+   "triangles": 176,
+   "overlapping_faces": 0,
+   "zero_area_faces": 0,
+   "size": [
+    5.49,
+    4.74,
+    6.84
+   ],
+   "materials": [
+    "soil",
+    "blossom",
+    "leaf"
+   ]
+  },
   "shrub": {
    "triangles": 60,
    "overlapping_faces": 0,
@@ -132,6 +177,20 @@
     2.48,
     1.82,
     1.42
+   ],
+   "materials": [
+    "tree",
+    "leaf"
+   ]
+  },
+  "shrub_far": {
+   "triangles": 40,
+   "overlapping_faces": 0,
+   "zero_area_faces": 0,
+   "size": [
+    2.29,
+    1.91,
+    1.46
    ],
    "materials": [
     "tree",
@@ -251,7 +310,7 @@
    ]
   }
  },
- "triangles": 2844,
+ "triangles": 3372,
  "overlapping_faces": 0,
  "zero_area_faces": 0
 }

@@ -1,5 +1,4 @@
 import { BufferGeometry, IcosahedronGeometry } from "three";
-import { SimplifyModifier } from "three/addons/modifiers/SimplifyModifier.js";
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 
 // Shared corners and averaged normals, so a crown is shaded as one mass instead of cut paper.
@@ -10,15 +9,6 @@ export function softCrown(source: BufferGeometry): BufferGeometry {
   const merged = mergeVertices(bare, 1e-3);
   merged.computeVertexNormals();
   return merged;
-}
-
-// The same crown with about a third of the corners, for when it is a few pixels wide.
-export function farCrown(source: BufferGeometry): BufferGeometry {
-  const corners = source.getAttribute("position").count;
-  if (corners < 24) return source.clone();
-  const light = new SimplifyModifier().modify(source, Math.floor(corners * 0.62));
-  light.computeVertexNormals();
-  return light;
 }
 
 // A street-tree crown about one metre in radius: one main mass and smaller ones around it.

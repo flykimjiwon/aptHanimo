@@ -1,14 +1,5 @@
 export type MapPattern =
-  | "meadow"
-  | "plain"
-  | "paper"
-  | "pixels"
-  | "hatch"
-  | "topo"
-  | "toy"
-  | "wash"
-  | "lanterns"
-  | "grid";
+  "meadow" | "plain" | "paper" | "pixels" | "hatch" | "topo" | "toy" | "wash" | "lanterns" | "grid";
 
 export type MapTheme = {
   readonly id: string;

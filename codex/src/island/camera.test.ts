@@ -9,6 +9,7 @@ const listener = { addEventListener() {}, removeEventListener() {} },
   canvas = {
     ...listener,
     getRootNode: () => listener,
+    ownerDocument: listener,
     style: {},
   } as unknown as HTMLCanvasElement;
 

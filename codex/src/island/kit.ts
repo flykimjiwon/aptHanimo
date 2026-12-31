@@ -10,17 +10,17 @@ import {
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { addDetail } from "./detail";
-import { farCrown, softCrown } from "./foliage";
+import { softCrown } from "./foliage";
 import { addFar, FAR, hideBelow, showBelow } from "./levels";
 import type { IslandPalette } from "./palettes";
 
-// Parts baked in Blender by art/blender/build_kit.py. Material names are palette slots.
+// Parts baked in Blender by art/blender/build_kit.py. Material names are palette slots, and a
+// part whose name ends in _far is the lighter shape of the part before it.
 export const KIT_URL = "/models/village-kit.glb";
 // Parked cars, signals and shopfront things, from art/blender/build_street.py.
 export const STREET_KIT_URL = "/models/street.glb";
 type KitPiece = {
   readonly geometry: BufferGeometry;
-  readonly far: BufferGeometry | null;
   readonly slot: string;
 };
 const LEAFY: ReadonlySet<string> = new Set(["tree", "leaf", "blossom"]);
@@ -159,10 +159,10 @@ export class VillageKit {
       node.traverse((child) => {
         if (!(child instanceof Mesh) || Array.isArray(child.material)) return;
         const slot: string = child.material.name;
-        if (LEAFY.has(slot)) {
-          const geometry = softCrown(child.geometry);
-          pieces.push({ geometry, far: farCrown(geometry), slot });
-        } else pieces.push({ geometry: child.geometry, far: null, slot });
+        pieces.push({
+          geometry: LEAFY.has(slot) ? softCrown(child.geometry) : child.geometry,
+          slot,
+        });
       });
       if (pieces.length > 0) this.parts.set(node.name, pieces);
     }
@@ -187,17 +187,18 @@ export class VillageKit {
     const pieces = this.parts.get(name),
       simple = this.parts.get(`${name}_far`);
     if (!pieces || matrices.length === 0) return group;
+    // Planted things keep their shape until the whole complex is in view.
+    const below = simple && !pieces.some((piece) => LEAFY.has(piece.slot)) ? SIMPLE : undefined;
     for (const piece of pieces) {
       const material = materials.get(piece.slot);
       if (!material) continue;
-      const light = simple?.find((other) => other.slot === piece.slot)?.geometry,
-        far = (piece.far ?? light)?.clone();
+      const far = simple?.find((other) => other.slot === piece.slot)?.geometry.clone();
       scatter(group, {
         geometry: piece.geometry.clone(),
         material,
         matrices,
         far,
-        below: simple ? SIMPLE : undefined,
+        below,
         gone: simple && !far ? SIMPLE : undefined,
         colors: piece.slot === "paint" ? colors : undefined,
         castShadow: piece.slot !== "glass" && piece.slot !== "lamp",

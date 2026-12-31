@@ -5,7 +5,7 @@ import {
   DirectionalLight,
   Group,
   OrthographicCamera,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   PerspectiveCamera,
   Scene,
   WebGLRenderer,
@@ -50,7 +50,7 @@ export class StylePreview {
       this.renderer.toneMapping = ACESFilmicToneMapping;
       this.renderer.toneMappingExposure = 1.1;
       this.renderer.shadowMap.enabled = true;
-      this.renderer.shadowMap.type = PCFSoftShadowMap;
+      this.renderer.shadowMap.type = PCFShadowMap;
       this.renderer.domElement.setAttribute("role", "img");
       this.renderer.domElement.setAttribute("aria-label", "선택한 캐릭터와 동네 그림체 미리보기");
       this.scene.add(new AmbientLight("#fffef9", 2));
