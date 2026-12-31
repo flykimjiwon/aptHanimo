@@ -1,0 +1,195 @@
+{
+ "measured": "2026-12-31",
+ "commit": "62ef302",
+ "renderer": "Chromium, software renderer (SwiftShader), 1280x800",
+ "names": {
+  "xi": "왕십리자이",
+  "a10024503": "아크로 서울포레스트",
+  "a13824006": "잠실파크리오",
+  "a10025850": "헬리오시티"
+ },
+ "overview": [
+  {
+   "id": "xi",
+   "scale": 1.52,
+   "calls": 92,
+   "triangles": 253338,
+   "shadowCalls": 67,
+   "shadowTriangles": 207546
+  },
+  {
+   "id": "a10024503",
+   "scale": 1.29,
+   "calls": 92,
+   "triangles": 199926,
+   "shadowCalls": 65,
+   "shadowTriangles": 164048
+  },
+  {
+   "id": "a13824006",
+   "scale": 0.67,
+   "calls": 106,
+   "triangles": 460656,
+   "shadowCalls": 73,
+   "shadowTriangles": 255574
+  },
+  {
+   "id": "a10025850",
+   "scale": 0.66,
+   "calls": 105,
+   "triangles": 519843,
+   "shadowCalls": 73,
+   "shadowTriangles": 294389
+  }
+ ],
+ "frames": [
+  {
+   "complex": "xi",
+   "turning": {
+    "frames": 24,
+    "calls": {
+     "mean": 94,
+     "most": 94,
+     "least": 92
+    },
+    "triangles": {
+     "mean": 253480,
+     "most": 253500
+    }
+   },
+   "strolling": {
+    "frames": 16,
+    "calls": {
+     "mean": 161,
+     "most": 161,
+     "least": 161
+    },
+    "triangles": {
+     "mean": 461236,
+     "most": 461236
+    }
+   },
+   "following": {
+    "frames": 15,
+    "calls": {
+     "mean": 163,
+     "most": 163,
+     "least": 163
+    },
+    "triangles": {
+     "mean": 177953,
+     "most": 177953
+    }
+   }
+  },
+  {
+   "complex": "a13824006",
+   "turning": {
+    "frames": 24,
+    "calls": {
+     "mean": 106,
+     "most": 106,
+     "least": 104
+    },
+    "triangles": {
+     "mean": 459516,
+     "most": 460656
+    }
+   },
+   "strolling": {
+    "frames": 12,
+    "calls": {
+     "mean": 181,
+     "most": 181,
+     "least": 181
+    },
+    "triangles": {
+     "mean": 717446,
+     "most": 717446
+    }
+   },
+   "following": {
+    "frames": 16,
+    "calls": {
+     "mean": 218,
+     "most": 218,
+     "least": 218
+    },
+    "triangles": {
+     "mean": 420439,
+     "most": 420439
+    }
+   }
+  },
+  {
+   "complex": "a10025850",
+   "turning": {
+    "frames": 24,
+    "calls": {
+     "mean": 105,
+     "most": 105,
+     "least": 103
+    },
+    "triangles": {
+     "mean": 518280,
+     "most": 519843
+    }
+   },
+   "strolling": {
+    "frames": 11,
+    "calls": {
+     "mean": 180,
+     "most": 180,
+     "least": 180
+    },
+    "triangles": {
+     "mean": 816408,
+     "most": 816408
+    }
+   },
+   "following": {
+    "frames": 13,
+    "calls": {
+     "mean": 239,
+     "most": 240,
+     "least": 239
+    },
+    "triangles": {
+     "mean": 462657,
+     "most": 464518
+    }
+   }
+  }
+ ],
+ "checks": {
+  "test": {
+   "pass": 253,
+   "fail": 0
+  },
+  "tsc": 0,
+  "lint": {
+   "errors": 0,
+   "warnings": 64,
+   "infos": 59
+  },
+  "build": "ok",
+  "smoke": "ok",
+  "bun": "1.4.5"
+ },
+ "scripts": {
+  "totalBytes": 1426722,
+  "threeChunkBytes": 654118
+ },
+ "street": {
+  "worlds": 36,
+  "bridgeWays": 90,
+  "tunnelWays": 49,
+  "worldsWithBridges": 26,
+  "worldsWithTunnels": 16
+ },
+ "outfits": {
+  "people": 11,
+  "textures": 22,
+  "bytes": 1546242
+ }
+}
