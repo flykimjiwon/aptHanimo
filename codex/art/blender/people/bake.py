@@ -85,10 +85,12 @@ def outward(v, f, n):
     return (f, n) if vol > 0 else (f[:, ::-1], -n)
 
 
-def build(parts, size=512, ao_samples=24, fine=1):
+def build(parts, size=512, ao_samples=24, fine=1, looks=None):
     """부품을 한 메시로 합치고 UV를 펼친 뒤 색 텍스처를 굽는다.
 
     fine이 2 이상이면 그 배수로 촘촘히 칠한 다음 줄인다. 색이 바뀌는 선이 계단지지 않는다.
+    looks는 {이름: 부품들}: 모양이 같고 칠만 다른 부품들을 같은 펼침·같은 그늘로 한 장씩 더 칠해
+    돌려주는 정보의 "looks"에 싣는다.
     """
     vs, fs, ns, ws, pid, at = [], [], [], [], [], 0
     for i, part in enumerate(parts):
@@ -110,11 +112,16 @@ def build(parts, size=512, ao_samples=24, fine=1):
     me.normals_split_custom_set_from_vertices(n.tolist())
     full, size = size, size * fine
     pos, nrm, part_at, mask = raster(uv, v, n, f, pid, size)
-    img = np.zeros((size, size, 3))
-    for i, part in enumerate(parts):
-        here = mask & (part_at == i)
-        if here.any():
-            img[here] = part.paint(pos[here], nrm[here])
+
+    def colour(these):
+        out = np.zeros((size, size, 3))
+        for i, part in enumerate(these):
+            here = mask & (part_at == i)
+            if here.any():
+                out[here] = part.paint(pos[here], nrm[here])
+        return out
+
+    img = colour(parts)
     half = full // 2
     ao = np.clip(zoom(bake_ao(ob, half, ao_samples), size / half, order=1), 0, 1)
     eye = np.isin(part_at, [i for i, p in enumerate(parts) if p.name.startswith(("eye", "glasses"))])
@@ -131,11 +138,16 @@ def build(parts, size=512, ao_samples=24, fine=1):
             there = mask & (part_at == next(j for j, q in enumerate(parts) if q.name == name))
             ao[here] = ao[there][cKDTree(pos[there]).query(pos[here] + move)[1]]
     shade = (0.42 + 0.58 * ao)[..., None]
-    # 그늘은 검정이 아니라 살짝 따뜻한 쪽으로 어두워지게 한다.
-    img = np.clip(img, 0, 1) * (shade ** np.array([0.86, 1.0, 1.04]))
-    img, mask = shrink(img, mask, fine)
-    img = spread(img, mask)
-    return ob, w, img, {"tris": len(f), "verts": len(v), "coverage": float(mask.mean())}
+
+    def shaded(raw):
+        # 그늘은 검정이 아니라 살짝 따뜻한 쪽으로 어두워지게 한다.
+        small, kept = shrink(np.clip(raw, 0, 1) * (shade ** np.array([0.86, 1.0, 1.04])), mask, fine)
+        return spread(small, kept), kept
+
+    extra = {key: shaded(colour(these))[0] for key, these in (looks or {}).items()}
+    img, kept = shaded(img)
+    info = {"tris": len(f), "verts": len(v), "coverage": float(kept.mean())}
+    return ob, w, img, {**info, "looks": extra} if looks is not None else info
 
 
 def unwrap(ob, v, f, pid, parts):

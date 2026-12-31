@@ -23,6 +23,7 @@ const prefs: Preferences = {
   theme: "garden",
   walkers: "buddy",
   look: "chibi",
+  outfit: "a",
   buddy: "round",
   species: "cat",
 };

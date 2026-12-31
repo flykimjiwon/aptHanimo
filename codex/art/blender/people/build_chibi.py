@@ -1,6 +1,9 @@
 """3등신 사람 GLB를 만든다. 밖에서 받아 오는 자료가 없다.
 
-python build_chibi.py --out DIR [--shots DIR] [이름…]
+python build_chibi.py --out DIR [--shots DIR] [--outfits DIR] [이름…]
+
+--outfits를 주면 옷 색만 다른 텍스처(chibi_cast.OUTFITS)를 <이름>.<차림>.webp 로 그 폴더에 쓴다.
+모양·펼침·그늘은 기본 차림과 같아서, 이미 만든 GLB에 그대로 입힐 수 있다.
 """
 
 import argparse
@@ -15,10 +18,10 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bake import build, finish, reset  # noqa: E402
 from chibi import STANCE, Frame, Piece, carry, idle, sculpt, shell, stride_of, walk  # noqa: E402
-from chibi_cast import CAST, LID_HIDE, Face, face_paint, headwear, skull  # noqa: E402
+from chibi_cast import CAST, LID_HIDE, OUTFITS, Face, face_paint, headwear, skull  # noqa: E402
 from motion import FRAMES, ORDER, Rig, grounded  # noqa: E402
 from props import BABY_HEAD, HANDLE, Dog, dog_parts, stroller  # noqa: E402
-from tailor import Part  # noqa: E402
+from tailor import Part, swapped  # noqa: E402
 
 # 손잡은 두 사람이 만나는 높이, 유모차 크기와 손잡이까지의 거리(m). 앱의 간격(SPACING)과 짝을 이룬다.
 HOLD_Z = 0.69
@@ -76,6 +79,25 @@ def clips_for(person, rig: Rig, soles):
     return out, {"stride": round(float(stride_of(rig, gait)), 3), "seconds": round(float(seconds), 3), "source": "직접 만든 걸음", "paces": paces}
 
 
+def _swapped_paint(paint, table, q, n):
+    with swapped(table):
+        return paint(q, n)
+
+
+def save_webp(img, path: Path, quality=88):
+    """GLB 안의 텍스처와 같은 방식(WebP, 같은 품질)으로 그림 한 장을 쓴다."""
+    import bpy
+
+    size = img.shape[0]
+    image = bpy.data.images.new(path.stem, size, size)
+    image.pixels.foreach_set(np.dstack([img, np.ones((size, size))]).astype(np.float32).ravel())
+    image.update()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image.filepath_raw, image.file_format = str(path), "WEBP"
+    image.save(quality=quality)
+    bpy.data.images.remove(image)
+
+
 def human(name, args):
     person = CAST[name]
     f = person.frame
@@ -84,7 +106,19 @@ def human(name, args):
     for p in parts:  # 뼈 하나(blink)를 더 두고 눈꺼풀만 거기에 붙인다.
         lid = p.name == "eye_lid"
         p.weights = np.hstack([p.weights * (not lid), np.full((len(p.weights), 1), float(lid))])
-    ob, w, img, info = build(parts, args.size, 96, fine=args.fine)
+    looks = {}
+    for key, table in (OUTFITS.get(name, {}) if args.outfits else {}).items():
+        with swapped(table):  # 만들 때 정해지는 색(머리카락 등)
+            other = person.dress(f)
+        for p in other:  # 칠할 때 정해지는 색
+            p.paint = (lambda q, n, paint=p.paint, table=table: _swapped_paint(paint, table, q, n))
+        assert [p.name for p in other] == [p.name for p in parts]
+        looks[key] = other
+    ob, w, img, info = build(parts, args.size, 96, fine=args.fine, looks=looks)
+    for key, picture in info.pop("looks").items():
+        save_webp(picture, args.outfits / f"{name}.{key}.webp")
+    if looks:  # 기본 차림을 같은 방법으로 쓴 것. GLB 안의 텍스처와 같아야 하고, 앱에 싣지는 않는다.
+        save_webp(img, args.outfits / "check" / f"{name}.a.webp")
     rig = Rig(f.sk)
     shoes = next(p for p in parts if p.name == "body").verts
     soles = {f"{b}_{s}": shoes[(shoes[:, 2] < 0.012) & (shoes[:, 0] * sign > 0)] for s, sign in (("l", 1), ("r", -1)) for b in ("foot", "ball")}
@@ -96,7 +130,8 @@ def human(name, args):
     top = max(float(p.verts[:, 2].max()) for p in parts if p.name != "eye_lid")
     # 눈을 감길 때 blink 뼈를 옮길 거리. 뼈 안에서는 Blender 축 그대로라 -Y가 앞이다(Y를 위로 돌리는 것은 뿌리 뼈 하나뿐).
     shut = {"blink": [0, round(-LID_HIDE * f.height, 4), 0]} if lids else {}
-    return {"label": person.label, "height": round(top, 3), "leg": round(float(rig.leg), 3), "walk": gait, "clips": list(clips), **shut, **info}
+    return {"label": person.label, "height": round(top, 3), "leg": round(float(rig.leg), 3), "walk": gait, "clips": list(clips), **shut, **info,
+            **({"outfits": list(looks)} if looks else {})}
 
 
 class Still:
@@ -195,6 +230,7 @@ def main():
     a.add_argument("--size", type=int, default=1024)
     a.add_argument("--fine", type=int, default=2, help="텍스처를 이 배수로 촘촘히 칠한 뒤 줄인다")
     a.add_argument("--shots", type=Path)
+    a.add_argument("--outfits", type=Path, help="옷 색 변형 텍스처를 쓸 폴더")
     a.add_argument("--poses", default="walk:0:25,walk:6:25,idle:0:-155")
     args = a.parse_args()
     for name in args.names or [*CAST, "stroller", *DOGS]:

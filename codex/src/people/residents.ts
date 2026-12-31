@@ -1,7 +1,7 @@
 import { Group } from "three";
 import type { XY } from "../spatial/types";
 import type { PeopleLibrary } from "./models";
-import { PARTIES, PASSERS } from "./parties";
+import type { PasserGroup } from "./parties";
 import { PartyView } from "./party";
 import type { StreetGraph } from "./streets";
 import type { MayCross, Trail } from "./trail";
@@ -47,22 +47,22 @@ export class Residents {
     library: PeopleLibrary,
     private readonly graph: StreetGraph,
     private readonly place: ResidentsPlace,
-    options: { readonly count: number; readonly focus: XY; readonly radius: number },
+    options: {
+      readonly groups: readonly PasserGroup[];
+      readonly focus: XY;
+      readonly radius: number;
+    },
   ) {
     this.group.name = "residents";
     this.random = randomFrom(graph.world.id);
-    for (let i = 0; i < options.count; i++) {
-      const members = PASSERS[i % PASSERS.length];
-      if (!members || !library.has(members)) continue;
+    for (const { members, speed } of options.groups) {
+      if (!library.has(members)) continue;
       const seat = this.seat(options.focus, 0, options.radius);
       if (!seat) break;
-      const party = Object.values(PARTIES).find(
-        (p) => (p.members as readonly unknown[]) === members,
-      );
       const passer: Passer = {
         view: new PartyView(library, members),
         models: new Set(members.map((member) => member.model)),
-        speed: ((party?.speed ?? 66) / 60) * (0.92 + this.random() * 0.16),
+        speed: (speed / 60) * (0.92 + this.random() * 0.16),
         ...seat,
         progress: this.random() * seat.trail.length * 0.6,
         heading: Number.NaN,

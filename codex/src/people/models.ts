@@ -9,6 +9,9 @@ import {
   type MeshStandardMaterial,
   type Object3D,
   SkinnedMesh,
+  SRGBColorSpace,
+  type Texture,
+  TextureLoader,
   Vector3,
 } from "three";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -37,6 +40,8 @@ export const manifestSchema = z.record(
     paces: z.record(z.string(), z.number().positive()).optional(),
     // How far the `blink` bone moves, in its parent's axes, to bring the eyelids over the eyes.
     blink: vector.optional(),
+    // Clothes in other colours: `<name>.<outfit>.webp` next to the model, laid over it as it is.
+    outfits: z.array(z.string()).optional(),
   }),
 );
 export type PeopleManifest = z.infer<typeof manifestSchema>;
@@ -90,8 +95,15 @@ export class Person {
     readonly info: ModelInfo,
     model: Model,
     gait: Gait,
+    // Other clothes: the model's material with another picture.
+    wear: MeshStandardMaterial | null = null,
   ) {
     this.object = clone(model.scene);
+    if (wear)
+      this.object.traverse((child) => {
+        if (child instanceof Mesh && (child.material as MeshStandardMaterial).map)
+          child.material = wear;
+      });
     this.mixer = new AnimationMixer(this.object);
     const pace = info.paces?.[gait];
     this.paced = pace !== undefined;
@@ -151,6 +163,9 @@ export class PeopleLibrary {
   private readonly models = new Map<string, Model>();
   private readonly loading = new Map<string, Promise<void>>();
   private readonly loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  // Pictures of other clothes by `name.outfit`, and the materials made from them.
+  private readonly pictures = new Map<string, Texture>();
+  private readonly wear = new Map<string, MeshStandardMaterial>();
   constructor(
     readonly manifest: PeopleManifest,
     readonly look: Look,
@@ -162,20 +177,61 @@ export class PeopleLibrary {
   has(members: readonly Member[]): boolean {
     return members.every((member) => this.models.has(member.model));
   }
+  // The picture of other clothes a member asks for, where this look has it for that model.
+  private outfitOf(member: Member): string | null {
+    const { model, outfit } = member;
+    return outfit && this.manifest[model]?.outfits?.includes(outfit) ? `${model}.${outfit}` : null;
+  }
   async load(members: readonly Member[]): Promise<void> {
-    await Promise.all(
-      [...new Set(members.map((member) => member.model))].map((name) => {
-        let job = this.loading.get(name);
-        if (!job) {
-          job = this.fetch(name).catch((error: unknown) => {
-            this.loading.delete(name);
-            throw error;
-          });
-          this.loading.set(name, job);
-        }
-        return job;
-      }),
-    );
+    const once = (key: string, start: () => Promise<void>): Promise<void> => {
+      let job = this.loading.get(key);
+      if (!job) {
+        job = start().catch((error: unknown) => {
+          this.loading.delete(key);
+          throw error;
+        });
+        this.loading.set(key, job);
+      }
+      return job;
+    };
+    await Promise.all([
+      ...[...new Set(members.map((member) => member.model))].map((name) =>
+        once(name, () => this.fetch(name)),
+      ),
+      // Other clothes are an addition: without the picture the person wears what they came with.
+      ...[...new Set(members.flatMap((member) => this.outfitOf(member) ?? []))].map((key) =>
+        once(key, () => this.fetchOutfit(key)).catch((error: unknown) => {
+          if (!(error instanceof Error)) throw error;
+        }),
+      ),
+    ]);
+  }
+  private async fetchOutfit(key: string): Promise<void> {
+    const picture = await new TextureLoader().loadAsync(`${LOOKS[this.look].root}${key}.webp`);
+    // Read the way a model's own picture is read.
+    picture.flipY = false;
+    picture.colorSpace = SRGBColorSpace;
+    picture.anisotropy = 4;
+    this.pictures.set(key, picture);
+  }
+  private dress(member: Member, model: Model): MeshStandardMaterial | null {
+    const key = this.outfitOf(member),
+      picture = key ? this.pictures.get(key) : undefined;
+    if (!key || !picture) return null;
+    let material = this.wear.get(key);
+    if (!material) {
+      let base: MeshStandardMaterial | null = null;
+      model.scene.traverse((child) => {
+        if (!base && child instanceof Mesh && (child.material as MeshStandardMaterial).map)
+          base = child.material as MeshStandardMaterial;
+      });
+      if (!base) return null;
+      material = (base as MeshStandardMaterial).clone();
+      material.map = picture;
+      if (material.emissiveMap) material.emissiveMap = picture;
+      this.wear.set(key, material);
+    }
+    return material;
   }
   private async fetch(name: string): Promise<void> {
     const info = this.manifest[name];
@@ -203,7 +259,7 @@ export class PeopleLibrary {
   spawn(member: Member): Person {
     const model = this.models.get(member.model);
     if (!model) throw new RangeError(`Person not loaded: ${member.model}`);
-    return new Person(model.info, model, member.gait);
+    return new Person(model.info, model, member.gait, this.dress(member, model));
   }
   // Frees GPU copies made by a renderer that is going away. The parsed models stay, and the
   // next renderer uploads them again.
@@ -216,6 +272,8 @@ export class PeopleLibrary {
         material.map?.dispose();
         material.dispose();
       });
+    for (const material of this.wear.values()) material.dispose();
+    for (const picture of this.pictures.values()) picture.dispose();
   }
 }
 

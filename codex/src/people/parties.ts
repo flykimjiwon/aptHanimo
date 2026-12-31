@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Outfit } from "./looks";
 
 // Who is walking. `x` is metres to the left of the group, `z` metres ahead.
 export type Gait = "walk" | "push" | "hold_l" | "hold_r";
@@ -9,6 +10,8 @@ export type Member = {
   readonly gait: Gait;
   // Follows another member: the stroller at the handle, the dog on the leash.
   readonly tied?: { readonly to: number; readonly by: "handle" | "leash" };
+  // Clothes in another colour, where the model has them; left out for what it comes with.
+  readonly outfit?: Outfit;
 };
 export type Party = {
   readonly label: string;
@@ -88,8 +91,8 @@ export const partySpeed = (id: PartyId): number =>
   id === "buddy" ? BUDDY_SPEED : PARTIES[id].speed;
 export const partyWheels = (id: PartyId): boolean => id !== "buddy" && PARTIES[id].wheels;
 
-// Passers-by. The mix is staging, not a statistic about who lives here. No person appears twice:
-// two copies of one face in the same street would give the scene away.
+// Passers-by. The mix is staging, not a statistic about who lives here. In one round no person
+// appears twice: two copies of one face in the same street would give the scene away.
 export const PASSERS: readonly (readonly Member[])[] = [
   PARTIES.elders.members,
   [at("worker", 0)],
@@ -99,6 +102,34 @@ export const PASSERS: readonly (readonly Member[])[] = [
   [at("walker", 0), { ...at("puppy", -0.5, 0.8), tied: { to: 0, by: "leash" } }],
   [at("girl", 0.35), at("boy", -0.35, 0.2)],
 ];
+const WEAR: readonly Outfit[] = ["a", "b", "c"];
+// The same group in other clothes.
+export const dressed = (members: readonly Member[], outfit: Outfit): readonly Member[] =>
+  outfit === "a" ? members : members.map((member) => ({ ...member, outfit }));
+export type PasserGroup = { readonly members: readonly Member[]; readonly speed: number };
+// Passers-by for one place. Which clothes each group wears follows from the place's name, so a
+// complex looks the same on every visit and not like the next one. A large complex gets a second
+// round of the same people, and nobody there wears what their first copy wears.
+export function passers(seed: string, count: number): PasserGroup[] {
+  return Array.from({ length: Math.min(count, PASSERS.length * WEAR.length) }, (_, i) => {
+    const group = i % PASSERS.length,
+      round = Math.floor(i / PASSERS.length),
+      members = PASSERS[group] ?? [];
+    let state = 2166136261;
+    for (const letter of `${seed}:${group}`)
+      state = Math.imul(state ^ letter.charCodeAt(0), 16777619);
+    return {
+      members: dressed(members, WEAR[((state >>> 8) + round) % WEAR.length] ?? "a"),
+      speed:
+        Object.values(PARTIES).find((p) => (p.members as readonly unknown[]) === members)?.speed ??
+        66,
+    };
+  });
+}
+// How many groups pass by: one round everywhere, more where the grounds are wide. `area` is the
+// rectangle around the complex in square metres.
+export const passerGroups = (area: number): number =>
+  Math.min(12, PASSERS.length + Math.floor(area / 80000));
 
 // Metres each member covers in one walk cycle. People hand in hand share one stride, so they
 // stay in step; when every one of them brings a stride made for holding hands, each keeps their

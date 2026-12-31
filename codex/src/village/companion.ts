@@ -1,6 +1,7 @@
 import type { Group } from "three";
+import type { Outfit } from "../people/looks";
 import type { PeopleLibrary } from "../people/models";
-import { PARTIES, type PeopleId } from "../people/parties";
+import { dressed, PARTIES, type PeopleId } from "../people/parties";
 import { PartyView } from "../people/party";
 import { Buddy } from "./buddy";
 import type { Pose, Preferences } from "./options";
@@ -34,8 +35,12 @@ export function buddyCompanion(preferences: Preferences): Companion {
     dispose: () => buddy.dispose(),
   };
 }
-export function peopleCompanion(library: PeopleLibrary, id: PeopleId): Companion {
-  const view = new PartyView(library, PARTIES[id].members);
+export function peopleCompanion(
+  library: PeopleLibrary,
+  id: PeopleId,
+  outfit: Outfit = "a",
+): Companion {
+  const view = new PartyView(library, dressed(PARTIES[id].members, outfit));
   return {
     group: view.group,
     pace: PARTIES[id].speed / 60,

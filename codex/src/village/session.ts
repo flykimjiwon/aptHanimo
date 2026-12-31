@@ -11,7 +11,14 @@ import { type Land, NO_LAND } from "../land/data";
 import { type Nearby, nearbyLand, shoreReach } from "../land/nearby";
 import { type Destination, destinations, streetStarts } from "../people/destinations";
 import type { PeopleLibrary } from "../people/models";
-import { PARTIES, partyLabel, partyWheels } from "../people/parties";
+import {
+  PARTIES,
+  type PasserGroup,
+  partyLabel,
+  partyWheels,
+  passerGroups,
+  passers,
+} from "../people/parties";
 import { transitPlaces } from "../people/places";
 import { Residents } from "../people/residents";
 import { StreetGraph } from "../people/streets";
@@ -207,7 +214,7 @@ export class VillageSession {
     if (this.destination && this.destination.walk.steps > 0 && partyWheels(party)) this.endTrip();
     this.actor.setCompanion(
       party !== "buddy" && this.people?.has(PARTIES[party].members)
-        ? peopleCompanion(this.people, party)
+        ? peopleCompanion(this.people, party, preferences.outfit)
         : buddyCompanion(preferences),
     );
     this.introduce();
@@ -234,7 +241,7 @@ export class VillageSession {
     );
   }
   // Passers-by appear once their models are there; the walk does not wait for them.
-  populate(count: number): void {
+  populate(groups: readonly PasserGroup[]): void {
     if (!this.people || this.closed) return;
     this.residents = new Residents(
       this.people,
@@ -244,7 +251,7 @@ export class VillageSession {
         drawn: (p) => this.drawn(p),
         mayCross: this.streets.lights.mayCross,
       },
-      { count, focus: this.site.center, radius: this.crowdRadius },
+      { groups, focus: this.site.center, radius: this.crowdRadius },
     );
     this.view.scene.add(this.residents.group);
     this.introduce();
@@ -265,6 +272,11 @@ export class VillageSession {
       this.view.following ? 50 : this.crowdRadius,
       [p.x, p.z],
     );
+  }
+  // Passers-by for this complex: more groups on wider grounds, each in clothes of its own.
+  get passers(): PasserGroup[] {
+    const { minX, maxX, minZ, maxZ } = this.site.bounds;
+    return passers(this.world.id, passerGroups((maxX - minX) * (maxZ - minZ)));
   }
   private get crowdRadius(): number {
     const { minX, maxX, minZ, maxZ } = this.site.bounds;

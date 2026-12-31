@@ -1,5 +1,6 @@
 """몸 위에 옷·머리·신발을 거리장(SDF)으로 재단한다. 모두 직접 만든 형상이다."""
 
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Callable
 
@@ -299,8 +300,24 @@ def noise(p, scale, seed=0):
     return out
 
 
+# 옷 색만 다른 텍스처를 구울 때 쓰는 바꿈표(원래 색 → 바꿀 색). 평소에는 비어 있다.
+SWAP: dict[str, str] = {}
+
+
+@contextmanager
+def swapped(table: dict[str, str]):
+    """이 안에서 만들고 칠하는 것은 표에 있는 색을 바꿔 쓴다. 모양은 건드리지 않는다."""
+    before = dict(SWAP)
+    SWAP.update({k.lower(): v for k, v in table.items()})
+    try:
+        yield
+    finally:
+        SWAP.clear()
+        SWAP.update(before)
+
+
 def rgb(code: str) -> np.ndarray:
-    code = code.lstrip("#")
+    code = SWAP.get(code.lower(), code).lstrip("#")
     return np.array([int(code[i : i + 2], 16) for i in (0, 2, 4)]) / 255
 
 

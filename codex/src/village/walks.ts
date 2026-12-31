@@ -1,6 +1,6 @@
 import type { NearPlace } from "../land/nearby";
 import { type Destination, KINDS } from "../people/destinations";
-import { LOOKS, type Look } from "../people/looks";
+import { LOOKS, type Look, OUTFITS } from "../people/looks";
 import { PARTY_IDS, type PartyId, partyLabel, partySpeed, walkMinutes } from "../people/parties";
 import type { Preferences } from "./options";
 import type { VillageSession } from "./session";
@@ -22,8 +22,14 @@ export function walksMarkup(look: Look): string {
         ([id, { label }]) =>
           `<button type="button" data-look="${id}" aria-pressed="false">${label}</button>`,
       )
+      .join(""),
+    outfits = Object.entries(OUTFITS)
+      .map(
+        ([id, label]) =>
+          `<button type="button" data-outfit="${id}" aria-pressed="false">${label}</button>`,
+      )
       .join("");
-  return `<section class="v-walks" aria-labelledby="v-walks-title"><div class="v-walks-head"><h2 id="v-walks-title">누구와 어디까지 걸어볼까요?</h2><div class="v-look" role="group" aria-label="사람 모습">${looks}</div></div><div class="v-party" role="group" aria-label="함께 걷는 사람">${faces}</div><div id="v-trip" class="v-trip" hidden><p><strong id="v-trip-name"></strong><span id="v-trip-left"></span></p><div class="v-trip-bar" aria-hidden="true"><span id="v-trip-done"></span></div><div class="v-trip-controls"><div class="v-rate" role="group" aria-label="보는 속도">${RATES.map((rate) => `<button type="button" data-rate="${rate}" aria-pressed="false">${rate}배속</button>`).join("")}</div><button type="button" data-action="trip-end">단지로 돌아오기</button></div></div><ul id="v-destinations" class="v-destinations" aria-label="걸어갈 곳"></ul><div id="v-land" class="v-land" hidden><h3>주변 공원과 물가</h3><ul id="v-land-list"></ul><p id="v-land-count"></p></div><p class="v-walks-note">지도에 그려진 길을 따라, 큰길은 지도에 있는 횡단보도로 건너며 잰 거리예요. 횡단보도가 지도에 빠져 있을 수 있어서, 그래 보이는 길에는 따로 적어 두었으니 현장에서 확인해 보세요. 시간은 <span id="v-speed"></span> 걷는다고 보고 오르막을 더한 추정이고, 신호 대기와 단지 출입구 위치는 들어 있지 않아요.</p></section>`;
+  return `<section class="v-walks" aria-labelledby="v-walks-title"><div class="v-walks-head"><h2 id="v-walks-title">누구와 어디까지 걸어볼까요?</h2><div class="v-looks"><div class="v-look" role="group" aria-label="사람 모습">${looks}</div><div class="v-look" role="group" aria-label="옷 색" data-outfit-only>${outfits}</div></div></div><div class="v-party" role="group" aria-label="함께 걷는 사람">${faces}</div><div id="v-trip" class="v-trip" hidden><p><strong id="v-trip-name"></strong><span id="v-trip-left"></span></p><div class="v-trip-bar" aria-hidden="true"><span id="v-trip-done"></span></div><div class="v-trip-controls"><div class="v-rate" role="group" aria-label="보는 속도">${RATES.map((rate) => `<button type="button" data-rate="${rate}" aria-pressed="false">${rate}배속</button>`).join("")}</div><button type="button" data-action="trip-end">단지로 돌아오기</button></div></div><ul id="v-destinations" class="v-destinations" aria-label="걸어갈 곳"></ul><div id="v-land" class="v-land" hidden><h3>주변 공원과 물가</h3><ul id="v-land-list"></ul><p id="v-land-count"></p></div><p class="v-walks-note">지도에 그려진 길을 따라, 큰길은 지도에 있는 횡단보도로 건너며 잰 거리예요. 횡단보도가 지도에 빠져 있을 수 있어서, 그래 보이는 길에는 따로 적어 두었으니 현장에서 확인해 보세요. 시간은 <span id="v-speed"></span> 걷는다고 보고 오르막을 더한 추정이고, 신호 대기와 단지 출입구 위치는 들어 있지 않아요.</p></section>`;
 }
 
 // The pictures follow the look that was chosen.

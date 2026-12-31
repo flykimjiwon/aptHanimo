@@ -14,6 +14,7 @@ const prefs: Preferences = {
   theme: "garden",
   walkers: "buddy",
   look: "chibi",
+  outfit: "a",
   buddy: "round",
   species: "cat",
 };
@@ -156,7 +157,7 @@ test("invalid or legacy URL style values cannot enter unified preferences", () =
   expect(
     readPreferences(
       new URL(
-        "https://local.test/?complex=haiver&theme=dusk&walkers=elders&look=real&buddy=facet&species=dog",
+        "https://local.test/?complex=haiver&theme=dusk&walkers=elders&look=real&outfit=c&buddy=facet&species=dog",
       ),
     ),
   ).toEqual({
@@ -164,6 +165,7 @@ test("invalid or legacy URL style values cannot enter unified preferences", () =
     theme: "dusk",
     walkers: "elders",
     look: "real",
+    outfit: "c",
     buddy: "facet",
     species: "dog",
   });

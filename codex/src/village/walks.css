@@ -18,6 +18,12 @@
   letter-spacing: -0.4px;
   word-break: keep-all;
 }
+/* The look and the clothes side by side; one under the other where there is no room. */
+.v-looks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 /* How the people are drawn: two pills in one track. */
 .v-look {
   display: flex;

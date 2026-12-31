@@ -9,7 +9,16 @@ import { blink } from "./blink";
 import { destinations, streetStarts } from "./destinations";
 import { LOOKS } from "./looks";
 import { manifestSchema } from "./models";
-import { PARTIES, PASSERS, partySpeed, strides, walkMinutes } from "./parties";
+import {
+  dressed,
+  PARTIES,
+  PASSERS,
+  partySpeed,
+  passerGroups,
+  passers,
+  strides,
+  walkMinutes,
+} from "./parties";
 import { StreetGraph } from "./streets";
 import { resample, rounded, Trail } from "./trail";
 import { NO_TRANSIT, transitSchema } from "./transit";
@@ -505,4 +514,68 @@ test("people wait for the bus on the pavement, next to the stop", async () => {
     }
   }
   expect(checked).toBeGreaterThan(3);
+});
+
+test("other clothes: the same people and steps, one more picture each", async () => {
+  const chibi = looks.find((look) => look.look === "chibi"),
+    real = looks.find((look) => look.look === "real");
+  if (!chibi || !real) throw new RangeError("Missing look");
+  // Every person of the 3-heads look has both, and nothing that is not a person has any.
+  for (const [name, info] of Object.entries(chibi.people)) {
+    const person = !["stroller", "dog", "puppy"].includes(name);
+    expect(info.outfits ?? []).toEqual(person ? ["b", "c"] : []);
+    for (const outfit of info.outfits ?? []) {
+      const bytes = new Uint8Array(
+        await Bun.file(`${chibi.folder}${name}.${outfit}.webp`).arrayBuffer(),
+      );
+      expect(new TextDecoder().decode(bytes.slice(0, 4))).toBe("RIFF");
+      expect(new TextDecoder().decode(bytes.slice(8, 12))).toBe("WEBP");
+      // About what the model's own picture weighs.
+      expect(bytes.length).toBeGreaterThan(20_000);
+      expect(bytes.length).toBeLessThan(110_000);
+    }
+  }
+  for (const info of Object.values(real.people)) expect(info.outfits).toBeUndefined();
+  expect([LOOKS.chibi.outfits, LOOKS.real.outfits]).toEqual([3, 1]);
+  // What the models come with needs no picture and changes nothing.
+  expect(dressed(PARTIES.couple.members, "a")).toBe(PARTIES.couple.members);
+  expect(dressed(PARTIES.couple.members, "c").map((member) => member.outfit)).toEqual(["c", "c"]);
+  expect(dressed(PARTIES.couple.members, "c").map(({ outfit, ...rest }) => rest)).toEqual(
+    PARTIES.couple.members.map((member) => ({ ...member })),
+  );
+});
+
+test("passers-by: one round where nobody appears twice, and a second round in other clothes", () => {
+  const first = passers("xi", PASSERS.length),
+    models = first.flatMap((group) => group.members.map((member) => member.model));
+  expect(new Set(models).size).toBe(models.length);
+  expect(first.map((group) => group.speed)).toEqual([48, 66, 72, 66, 50, 66, 66]);
+  // The same place gives the same clothes; another place does not.
+  expect(passers("xi", PASSERS.length)).toEqual(first);
+  const wear = (groups: typeof first): string =>
+    groups.map((group) => group.members[0]?.outfit ?? "a").join("");
+  expect(
+    new Set(["xi", "haiver", "cherbo", "a10025850"].map((id) => wear(passers(id, 7)))).size,
+  ).toBeGreaterThan(1);
+  // Everyone in a group wears the same round of clothes, and all three rounds are used somewhere.
+  for (const group of first)
+    expect(new Set(group.members.map((member) => member.outfit)).size).toBe(1);
+  const everywhere = ["xi", "haiver", "cherbo", "a10025850", "a13824006"].flatMap((id) => [
+    ...wear(passers(id, 7)),
+  ]);
+  expect(new Set(everywhere)).toEqual(new Set(["a", "b", "c"]));
+  // A second copy of somebody never wears what the first copy wears.
+  const many = passers("a10025850", 14);
+  expect(many).toHaveLength(14);
+  for (let i = 0; i < PASSERS.length; i++) {
+    expect(many[i + PASSERS.length]?.members.map((member) => member.model)).toEqual(
+      many[i]?.members.map((member) => member.model),
+    );
+    expect(many[i + PASSERS.length]?.members[0]?.outfit ?? "a").not.toBe(
+      many[i]?.members[0]?.outfit ?? "a",
+    );
+  }
+  expect(passers("xi", 99)).toHaveLength(PASSERS.length * 3);
+  // More groups on wider grounds, never fewer than one round and never a crowd.
+  expect([0, 30_000, 90_000, 200_000, 2_000_000].map(passerGroups)).toEqual([7, 7, 8, 9, 12]);
 });
