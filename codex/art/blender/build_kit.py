@@ -4,6 +4,7 @@
 - 모든 부품은 원점 기준, Blender -Y 가 건물 바깥(glTF +Z).
 - 재질 이름이 곧 팔레트 칸 이름이다(런타임이 색을 입힌다).
 - 이름이 _far 로 끝나는 부품은 단지 전체가 보일 때 쓰는 가벼운 모양이다.
+- 이름이 _tiny 로 끝나는 부품은 큰 단지 전체가 보일 때(1m가 1화소쯤) 쓰는 더 가벼운 모양이다.
 - 실측 자료가 아니라 연출용 모형이다.
 """
 import json, math, random, sys
@@ -70,10 +71,10 @@ class Part:
         bmesh.ops.translate(self.bm, vec=Vector(c), verts=vs)
         self._tag({f for v in vs for f in v.link_faces}, mat)
 
-    def cyl(self, mat, c, r1, r2, h, seg=8, rot=None):
+    def cyl(self, mat, c, r1, r2, h, seg=8, rot=None, cap=True):
         if self.far and mat in LEAFY:
             seg = 5
-        r = bmesh.ops.create_cone(self.bm, cap_ends=True, segments=seg, radius1=r1, radius2=r2, depth=h)
+        r = bmesh.ops.create_cone(self.bm, cap_ends=cap, segments=seg, radius1=r1, radius2=r2, depth=h)
         vs = r["verts"]
         if rot:
             bmesh.ops.rotate(self.bm, cent=(0, 0, 0), matrix=Matrix.Rotation(rot[1], 3, rot[0]), verts=vs)
@@ -92,6 +93,19 @@ class Part:
         self._tag(faces, mat)
         for f in faces:
             f[self.round] = 1
+
+    def lump(self, mat, c, s):
+        """여덟 면짜리 덩어리. 몇 화소로 보일 때의 수관."""
+        vs = [self.bm.verts.new(v) for v in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
+        for x in (0, 1):
+            for y in (2, 3):
+                for z in (4, 5):
+                    order = (x, y, z) if (x + y + z) % 2 else (x, z, y)
+                    self.bm.faces.new([vs[i] for i in order])
+        bmesh.ops.recalc_face_normals(self.bm, faces=list({f for v in vs for f in v.link_faces}))
+        bmesh.ops.scale(self.bm, vec=Vector(s), verts=vs)
+        bmesh.ops.translate(self.bm, vec=Vector(c), verts=vs)
+        self._tag({f for v in vs for f in v.link_faces}, mat)
 
     def finish(self, keep=None):
         bmesh.ops.triangulate(self.bm, faces=self.bm.faces[:])
@@ -195,6 +209,12 @@ def tree_zelkova(p):   # 느티나무형: 넓은 수관
 part("tree_zelkova", tree_zelkova)
 far_part("tree_zelkova", tree_zelkova, 0.38)
 
+def tree_zelkova_tiny(p):
+    p.cyl("soil", (0, 0, 1.9), 0.42, 0.26, 3.8, 3, cap=False)
+    p.blob("tree", (0, 0, 5.6), (3.3, 3.2, 2.4), 1, sub=1)
+    p.lump("leaf", (0.3, 0, 7.1), (2.5, 2.4, 1.5))
+part("tree_zelkova_tiny", tree_zelkova_tiny)
+
 def tree_pine(p):      # 소나무형: 층층 수관
     p.cyl("soil", (0, 0, 2.6), 0.34, 0.16, 5.2, 7)
     for i, (z, r) in enumerate(((3.0, 2.4), (4.5, 2.0), (5.9, 1.55), (7.2, 1.05))):
@@ -202,6 +222,12 @@ def tree_pine(p):      # 소나무형: 층층 수관
     p.cyl("leaf", (0, 0, 8.5), 0.6, 0.02, 1.4, 7)
 part("tree_pine", tree_pine)
 far_part("tree_pine", tree_pine)
+
+def tree_pine_tiny(p):
+    p.cyl("soil", (0, 0, 1.4), 0.34, 0.22, 2.8, 3, cap=False)
+    p.cyl("tree", (0, 0, 4.2), 2.4, 0.9, 3.6, 5, cap=False)
+    p.cyl("leaf", (0, 0, 7.4), 1.5, 0.02, 3.6, 5, cap=False)
+part("tree_pine_tiny", tree_pine_tiny)
 
 def tree_cherry(p):    # 벚나무형: 꽃 수관
     p.cyl("soil", (0, 0, 1.5), 0.3, 0.2, 3.0, 7)
@@ -214,6 +240,12 @@ def tree_cherry(p):    # 벚나무형: 꽃 수관
 part("tree_cherry", tree_cherry)
 far_part("tree_cherry", tree_cherry, 0.38)
 
+def tree_cherry_tiny(p):
+    p.cyl("soil", (0, 0, 1.5), 0.3, 0.2, 3.0, 3, cap=False)
+    p.blob("blossom", (0, 0, 4.7), (2.7, 2.6, 1.8), 11, sub=1)
+    p.lump("leaf", (0.1, 0.5, 5.9), (1.4, 1.4, 0.8))
+part("tree_cherry_tiny", tree_cherry_tiny)
+
 def shrub(p):
     p.blob("tree", (0, 0, 0.55), (1.1, 1.0, 0.7), 21, 0.22, 1)
     p.blob("leaf", (0.7, 0.3, 0.45), (0.7, 0.7, 0.5), 22, 0.22, 1)
@@ -224,6 +256,11 @@ def shrub_far(p):      # 덩어리 둘로
     p.blob("tree", (0.05, 0, 0.55), (1.15, 1.05, 0.72), 21, 0.22, 1)
     p.blob("leaf", (0.1, 0.05, 0.5), (1.3, 0.75, 0.52), 22, 0.22, 1)
 part("shrub_far", shrub_far)
+
+def shrub_tiny(p):
+    p.lump("tree", (0.05, 0, 0.5), (1.25, 1.1, 0.78))
+    p.lump("leaf", (0.15, 0.05, 0.62), (1.0, 0.7, 0.5))
+part("shrub_tiny", shrub_tiny)
 
 def flowerbed(p):
     p.box("wood", (0, 0, 0.2), (3.2, 1.4, 0.4))
@@ -242,6 +279,10 @@ def lamp(p):
     p.box("dark", (0.95, 0, 4.52), (0.7, 0.34, 0.14))
     p.box("lamp", (0.95, 0, 4.43), (0.56, 0.24, 0.06))
 part("lamp", lamp)
+
+def lamp_tiny(p):      # 등만 남긴다. 밤 테마에서 점으로 보인다.
+    p.box("lamp", (0.95, 0, 4.43), (0.56, 0.24, 0.06))
+part("lamp_tiny", lamp_tiny)
 
 def bench(p):
     for y in (-0.22, 0, 0.22):

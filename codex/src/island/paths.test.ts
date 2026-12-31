@@ -13,7 +13,7 @@ import { parseSpatial } from "../spatial/load";
 import { siteFor } from "../village/sites";
 import { islandGarden } from "./garden";
 import { scatter } from "./kit";
-import { addFar, applyLevels, hideBelow, levelGeometries } from "./levels";
+import { addFar, applyLevels, hideBelow, levelGeometries, showBelow, TINY } from "./levels";
 import { PALETTES } from "./palettes";
 import { gardenPaths, pathRuns } from "./paths";
 import { insideRing, islandHeight, islandPaths } from "./site";
@@ -64,6 +64,60 @@ test("far shapes replace near ones when small on screen and are thrown away with
   expect(mesh.geometry).toBe(near);
   expect(small.visible).toBe(true);
   expect(levelGeometries(root).map((shape) => shape.uuid)).toEqual([near.uuid, far.uuid]);
+});
+test("a mesh with several lighter shapes shows the one made for the widest view that applies", () => {
+  const near = new BoxGeometry(),
+    far = new BoxGeometry(),
+    tiny = new BoxGeometry(),
+    mesh = new Mesh(near);
+  addFar(mesh, tiny, TINY);
+  addFar(mesh, far, 10);
+  expect(applyLevels(mesh, 40)).toBe(false);
+  expect(mesh.geometry).toBe(near);
+  expect(applyLevels(mesh, 3)).toBe(true);
+  expect(mesh.geometry).toBe(far);
+  expect(applyLevels(mesh, 2)).toBe(false);
+  expect(applyLevels(mesh, 0.6)).toBe(true);
+  expect(mesh.geometry).toBe(tiny);
+  expect(levelGeometries(new Group().add(mesh))).toEqual([near, tiny, far]);
+});
+test("something shown only between two scales is hidden on either side", () => {
+  const mesh = new Mesh(new BoxGeometry());
+  showBelow(mesh, 5);
+  hideBelow(mesh, TINY);
+  const shown = (scale: number): boolean => {
+    applyLevels(mesh, scale);
+    return mesh.visible;
+  };
+  expect([8, 3, 0.6].map(shown)).toEqual([false, true, false]);
+});
+test("a large complex seen whole gets the lightest shape in one batch, or nothing", () => {
+  const matrices = Array.from({ length: 30 }, (_, i) =>
+      new Matrix4().makeTranslation(i * 20, 0, 0),
+    ),
+    shapes = { geometry: new BoxGeometry(), far: new BoxGeometry(), tiny: new BoxGeometry() },
+    kept = new Group(),
+    dropped = new Group();
+  scatter(kept, { ...shapes, material: new MeshStandardMaterial(), matrices });
+  // No lightest shape: the slot is left out where the others show theirs.
+  scatter(dropped, {
+    geometry: shapes.geometry,
+    far: shapes.far,
+    gone: TINY,
+    material: new MeshStandardMaterial(),
+    matrices,
+  });
+  const drawn = (group: Group, scale: number): InstancedMesh[] => {
+    applyLevels(group, scale);
+    return group.children.filter(
+      (child): child is InstancedMesh => child.visible && child instanceof InstancedMesh,
+    );
+  };
+  expect(drawn(kept, 0.6).map((mesh) => [mesh.count, mesh.geometry])).toEqual([[30, shapes.tiny]]);
+  expect(drawn(kept, 3).map((mesh) => [mesh.count, mesh.geometry])).toEqual([[30, shapes.far]]);
+  expect(drawn(dropped, 0.6)).toEqual([]);
+  expect(drawn(dropped, 3).map((mesh) => [mesh.count, mesh.geometry])).toEqual([[30, shapes.far]]);
+  expect(drawn(dropped, 40).reduce((sum, mesh) => sum + mesh.count, 0)).toBe(30);
 });
 test("copies are drawn block by block up close and all at once from afar", () => {
   const group = new Group(),

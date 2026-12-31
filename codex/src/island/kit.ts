@@ -11,11 +11,12 @@ import {
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { addDetail } from "./detail";
 import { softCrown } from "./foliage";
-import { addFar, FAR, hideBelow, showBelow } from "./levels";
+import { addFar, FAR, hideBelow, showBelow, TINY } from "./levels";
 import type { IslandPalette } from "./palettes";
 
-// Parts baked in Blender by art/blender/build_kit.py. Material names are palette slots, and a
-// part whose name ends in _far is the lighter shape of the part before it.
+// Parts baked in Blender by art/blender/build_kit.py. Material names are palette slots. A part
+// whose name ends in _far is the lighter shape of the part of that name, and one that ends in
+// _tiny the shape for a large complex seen whole.
 export const KIT_URL = "/models/village-kit.glb";
 // Parked cars, signals and shopfront things, from art/blender/build_street.py.
 export const STREET_KIT_URL = "/models/street.glb";
@@ -99,6 +100,8 @@ type Scatter = {
   // A lighter shape, used below `below` pixels per metre.
   readonly far?: BufferGeometry | undefined;
   readonly below?: number | undefined;
+  // A lighter one still, for a large complex seen whole.
+  readonly tiny?: BufferGeometry | undefined;
   // Drawn as one batch of the lighter shape below this many pixels per metre, in place of FAR.
   readonly whole?: number | undefined;
   // Left out altogether below this many pixels per metre.
@@ -115,6 +118,7 @@ export function scatter(group: Group, item: Scatter): void {
       material,
       matrices,
       far,
+      tiny,
       colors,
       castShadow = true,
       receiveShadow = true,
@@ -133,20 +137,22 @@ export function scatter(group: Group, item: Scatter): void {
       return mesh;
     },
     split = blocks(matrices);
-  const whole = item.whole ?? FAR;
+  const whole = item.whole ?? FAR,
+    gone = item.gone ?? 0;
   for (const block of split) {
     const mesh = add(geometry, block);
     if (far) addFar(mesh, far, item.below);
-    hideBelow(mesh, item.gone ?? (split.length > 1 ? whole : 0));
+    if (tiny) addFar(mesh, tiny, TINY);
+    hideBelow(mesh, Math.max(gone, split.length > 1 ? whole : 0));
   }
-  if (split.length > 1 && item.gone === undefined)
-    showBelow(
-      add(
-        far ?? geometry,
-        matrices.map((_, i) => i),
-      ),
-      whole,
-    );
+  if (split.length <= 1 || gone >= whole) return;
+  const all = add(
+    far ?? geometry,
+    matrices.map((_, i) => i),
+  );
+  if (tiny) addFar(all, tiny, TINY);
+  showBelow(all, whole);
+  if (gone > 0) hideBelow(all, gone);
 }
 // A car is about 60 pixels long when its wheels and lights stop being worth drawing.
 const SIMPLE = 13;
@@ -175,31 +181,37 @@ export class VillageKit {
     return this.parts.has(name);
   }
   // One instanced mesh per material of the part. Geometry is cloned so island disposal stays local.
-  // `colors` paints the slot named "paint", one colour per instance.
+  // `colors` paints the slot named "paint", one colour per instance. Below `least` pixels per
+  // metre the part is left out.
   instances(
     name: string,
     matrices: readonly Matrix4[],
     materials: KitMaterials,
     colors: readonly Color[] = [],
+    least = 0,
   ): Group {
     const group = new Group();
     group.name = `kit-${name}`;
     const pieces = this.parts.get(name),
-      simple = this.parts.get(`${name}_far`);
+      simple = this.parts.get(`${name}_far`),
+      small = this.parts.get(`${name}_tiny`);
     if (!pieces || matrices.length === 0) return group;
     // Planted things keep their shape until the whole complex is in view.
     const below = simple && !pieces.some((piece) => LEAFY.has(piece.slot)) ? SIMPLE : undefined;
     for (const piece of pieces) {
       const material = materials.get(piece.slot);
       if (!material) continue;
-      const far = simple?.find((other) => other.slot === piece.slot)?.geometry.clone();
+      const far = simple?.find((other) => other.slot === piece.slot)?.geometry.clone(),
+        tiny = small?.find((other) => other.slot === piece.slot)?.geometry.clone();
       scatter(group, {
         geometry: piece.geometry.clone(),
         material,
         matrices,
         far,
         below,
-        gone: simple && !far ? SIMPLE : undefined,
+        tiny,
+        // A slot that a lighter shape leaves out is not drawn where that shape is.
+        gone: Math.max(least, simple && !far ? SIMPLE : small && !tiny ? TINY : 0),
         colors: piece.slot === "paint" ? colors : undefined,
         castShadow: piece.slot !== "glass" && piece.slot !== "lamp",
       });

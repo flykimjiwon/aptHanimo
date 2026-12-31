@@ -28,7 +28,7 @@ const { open } = require("./browser.cjs");
     });
     const all = [...groups.values()];
     all.sort((a, b) => (byCalls ? b.meshes - a.meshes : b.triangles - a.triangles));
-    return all.slice(0, 16);
+    return all.slice(0, 30);
   }, order === "calls");
   for (const row of rows) console.log(`${row.name} | 물체 ${row.meshes} | 삼각형 ${row.triangles}`);
   await browser.close();

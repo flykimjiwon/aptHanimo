@@ -33,6 +33,19 @@
     "dark"
    ]
   },
+  "sedan_tiny": {
+   "triangles": 28,
+   "zero_area_faces": 0,
+   "size": [
+    1.84,
+    4.72,
+    1.24
+   ],
+   "materials": [
+    "paint",
+    "glass"
+   ]
+  },
   "compact": {
    "triangles": 2792,
    "zero_area_faces": 0,
@@ -63,6 +76,19 @@
     "paint",
     "glass",
     "dark"
+   ]
+  },
+  "compact_tiny": {
+   "triangles": 28,
+   "zero_area_faces": 0,
+   "size": [
+    1.6,
+    3.6,
+    1.29
+   ],
+   "materials": [
+    "paint",
+    "glass"
    ]
   },
   "suv": {
@@ -97,6 +123,19 @@
     "dark"
    ]
   },
+  "suv_tiny": {
+   "triangles": 28,
+   "zero_area_faces": 0,
+   "size": [
+    1.88,
+    4.66,
+    1.45
+   ],
+   "materials": [
+    "paint",
+    "glass"
+   ]
+  },
   "van": {
    "triangles": 2696,
    "zero_area_faces": 0,
@@ -129,6 +168,19 @@
     "dark"
    ]
   },
+  "van_tiny": {
+   "triangles": 28,
+   "zero_area_faces": 0,
+   "size": [
+    1.92,
+    5.1,
+    1.73
+   ],
+   "materials": [
+    "paint",
+    "glass"
+   ]
+  },
   "truck": {
    "triangles": 1672,
    "zero_area_faces": 0,
@@ -159,6 +211,19 @@
     "paint",
     "glass",
     "dark"
+   ]
+  },
+  "truck_tiny": {
+   "triangles": 38,
+   "zero_area_faces": 0,
+   "size": [
+    1.74,
+    5.04,
+    1.67
+   ],
+   "materials": [
+    "paint",
+    "glass"
    ]
   },
   "walk_signal": {

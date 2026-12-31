@@ -4,6 +4,7 @@
 - 모든 부품은 원점 기준, Blender -Y 가 앞(glTF +Z).
 - 재질 이름이 곧 색 칸 이름이다. paint 는 차마다 다른 색을 입힌다.
 - 이름이 _far 로 끝나는 부품은 멀리서 볼 때 쓰는 가벼운 모양이다.
+- 이름이 _tiny 로 끝나는 부품은 큰 단지 전체가 보일 때(차가 몇 화소) 쓰는 상자 모양이다.
 - 특정 차종이나 상표를 본뜨지 않은 일반적인 모양이다. 실측 자료가 아니다.
 """
 import json
@@ -72,6 +73,28 @@ def tube(bm, slot, c, r, h, axis="Z", seg=10, r2=None):
         bmesh.ops.rotate(bm, cent=(0, 0, 0), matrix=turn, verts=vs)
     bmesh.ops.translate(bm, vec=Vector(c), verts=vs)
     tag(bm, vs, slot)
+
+
+def lid(bm, slot, c, s, top=True):
+    """바닥 없는 상자. top 을 끄면 옆면만 남는다. 위에서만 보는 아주 먼 모양에 쓴다."""
+    out = bmesh.ops.create_cube(bm, size=1.0)
+    vs = out["verts"]
+    faces = {f for v in vs for f in v.link_faces}
+    drop = [f for f in faces if f.normal.z < -0.5 or (not top and f.normal.z > 0.5)]
+    bmesh.ops.delete(bm, geom=drop, context="FACES_ONLY")
+    bmesh.ops.scale(bm, vec=Vector(s), verts=vs)
+    bmesh.ops.translate(bm, vec=Vector(c), verts=vs)
+    tag(bm, vs, slot)
+
+
+def tiny_car(length, width, belt, top, cabin):
+    """차체 상자, 유리 띠, 지붕. cabin 은 유리가 시작하고 끝나는 y."""
+    bm = bmesh.new()
+    lid(bm, "paint", (0, 0, (0.2 + belt) / 2), (width, length, belt - 0.2))
+    y, deep, wide = (cabin[0] + cabin[1]) / 2, (cabin[1] - cabin[0]) * 0.86, width * 0.86
+    lid(bm, "glass", (0, y, (belt + top) / 2), (wide, deep, top - belt), top=False)
+    lid(bm, "paint", (0, y, top - 0.02), (wide, deep, 0.04))
+    return bm
 
 
 def to_object(name, bm, smooth=None, tidy=True):
@@ -267,6 +290,7 @@ def build_car(car, dress):
     for y in car.wheels:
         box(far, "dark", (0, y, car.radius), (car.width + 0.01, car.radius * 1.9, car.radius * 1.7))
     to_object(f"{car.name}_far", far)
+    to_object(f"{car.name}_tiny", tiny_car(car.length, car.width, car.belt(0), car.top(0.3), (car.glass[0], car.glass[3])))
 
 
 def face_parts(bm, car, nose, tail, grille=0.62, boot=0.78):
@@ -390,6 +414,18 @@ def truck(far):
 
 truck(False)
 truck(True)
+
+
+def truck_tiny():
+    bm = bmesh.new()
+    lid(bm, "paint", (0, 0.86, 0.72), (1.74, 3.3, 0.94))
+    lid(bm, "paint", (0, -1.72, 0.76), (1.72, 1.62, 1.02))
+    lid(bm, "glass", (0, -1.66, 1.58), (1.5, 1.3, 0.62), top=False)
+    lid(bm, "paint", (0, -1.66, 1.9), (1.5, 1.3, 0.04))
+    to_object("truck_tiny", bm)
+
+
+truck_tiny()
 
 
 # ───────── 신호등 ─────────

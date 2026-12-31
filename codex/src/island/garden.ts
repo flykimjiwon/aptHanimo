@@ -9,6 +9,7 @@ import {
 import { pointSegmentDistance } from "../scene/segment-clearance";
 import type { SpatialWorld, XY } from "../spatial/types";
 import { kitMaterials, type VillageKit } from "./kit";
+import { TINY } from "./levels";
 import type { IslandPalette } from "./palettes";
 import { gardenPaths, PathIndex } from "./paths";
 import {
@@ -253,10 +254,13 @@ function dressGarden(
       lamps.map((o) => o.matrix),
       materials,
     ),
+    // A bench is two pixels long once a large complex is seen whole.
     kit.instances(
       "bench",
       benches.map((o) => o.matrix),
       materials,
+      [],
+      TINY,
     ),
   );
   group.userData.props = {

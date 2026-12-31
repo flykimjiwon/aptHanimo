@@ -21,7 +21,7 @@ import { cutBody } from "./cutaway";
 import { addDetail, type DetailKind } from "./detail";
 import { FacadeBuilder, seedOf } from "./facade";
 import { neighbourStyle } from "./facade-style";
-import { streetCrown } from "./foliage";
+import { plainCrown, streetCrown } from "./foliage";
 import { scatter } from "./kit";
 import type { IslandPalette } from "./palettes";
 import { HEIGHT_SCALE, type IslandSite, insideRing, islandHeight, ringClearance } from "./site";
@@ -398,8 +398,9 @@ function streetTrees(
     material: MeshStandardMaterial,
     matrices: readonly Matrix4[],
     far?: BufferGeometry,
+    tiny?: BufferGeometry,
   ): void => {
-    scatter(group, { geometry, material, matrices, far, receiveShadow: false });
+    scatter(group, { geometry, material, matrices, far, tiny, receiveShadow: false });
   };
   // Too thin to hide anyone, so the see-through effect leaves trunks whole.
   const bark = new MeshStandardMaterial({ color: mix(palette.soil, "#5b4636", 0.4), roughness: 1 });
@@ -418,6 +419,8 @@ function streetTrees(
     ),
     crowns,
     streetCrown(0),
+    // One mass each once a large complex is seen whole and a crown is a few pixels wide.
+    plainCrown(),
   );
   group.userData.count = spots.length;
   return group;
