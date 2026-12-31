@@ -16,7 +16,7 @@ import type { SpatialWorld } from "../spatial/types";
 import type { Streets } from "../street/streetscape";
 import type { IslandActor } from "./actor";
 import { IslandAtmosphere } from "./atmosphere";
-import { islandBuilding } from "./buildings";
+import { islandBuilding, islandBuildings } from "./buildings";
 import { IslandCamera } from "./camera";
 import { Cutaway, cutBody } from "./cutaway";
 import { disposeIsland } from "./dispose";
@@ -214,11 +214,17 @@ export class IslandView {
     this.cutaway.trees(garden);
     this.cutTown(this.town);
     next.add(islandLand(this.world, palette, this.site), garden, this.town);
-    for (const b of this.world.buildings.filter((b) => b.kind === "core")) {
-      const building = islandBuilding(b, this.world, palette, this.kit, this.year);
-      this.cutaway.buildings(building, cutBody(b.ring, buildingBase(this.world, b)));
-      next.add(building);
-    }
+    const core = this.world.buildings.filter((b) => b.kind === "core");
+    if (this.kit) {
+      const buildings = islandBuildings(core, this.world, palette, this.kit, this.year);
+      this.cutaway.buildings(buildings);
+      next.add(buildings);
+    } else
+      for (const b of core) {
+        const building = islandBuilding(b, this.world, palette);
+        this.cutaway.buildings(building, cutBody(b.ring, buildingBase(this.world, b)));
+        next.add(building);
+      }
     this.scene.remove(this.land);
     disposeIsland(this.land);
     this.land = next;

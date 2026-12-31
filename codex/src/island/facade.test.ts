@@ -29,6 +29,7 @@ function build(ring: readonly XY[], top: number, year: number | null = 2017): Gr
     seed: 0.4,
     name: "",
     body: null,
+    own: true,
   });
   return builder.finish(palette, "facade");
 }

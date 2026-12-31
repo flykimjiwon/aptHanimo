@@ -7,8 +7,10 @@ import {
   Mesh,
   MeshStandardMaterial,
   ShapeUtils,
+  Sphere,
   SRGBColorSpace,
   Vector2,
+  Vector3,
 } from "three";
 import { type FacadeEdge, facadeEdges } from "../scene/facade-geometry";
 import type { XY } from "../spatial/types";
@@ -17,6 +19,7 @@ import { SignBoards } from "../street/signs";
 import type { CutBody } from "./cutaway";
 import { facadeMaterial } from "./facade-shader";
 import { type FacadeStyle, FOOT, LAYOUT, type Layout } from "./facade-style";
+import { FAR, hideBelow, showBelow } from "./levels";
 import type { IslandPalette } from "./palettes";
 import { insideRing, ringClearance } from "./site";
 
@@ -113,6 +116,9 @@ export type FacadeBody = {
   readonly body: CutBody | null;
   // Shops the map has at this building.
   readonly signs?: readonly ShopSign[];
+  // A building of the complex itself: its floor lines and room divisions are modelled, and it
+  // gets a machine room for every stretch of its roof. A neighbour gets the plainer version.
+  readonly own?: boolean;
 };
 
 // Collects the walls, trims, roofs and numbers of one or many buildings into a few meshes.
@@ -125,6 +131,11 @@ export class FacadeBuilder {
   private readonly b: number[] = [];
   private readonly tone: number[] = [];
   private readonly boards = new SignBoards();
+  // Which part of the piers and floor lines belongs to each building of the complex, and a
+  // sphere around it. They are most of the triangles, so up close they are drawn building by
+  // building and the ones off screen cost nothing.
+  private readonly lots: { readonly from: number; readonly to: number; readonly around: Sphere }[] =
+    [];
   private readonly signs: {
     readonly text: string;
     readonly corners: readonly Point[];
@@ -139,10 +150,22 @@ export class FacadeBuilder {
       floors = floorsOf(top - base),
       floor = (top - base) / floors;
     if (!main) return;
+    const from = this.fine.index.length;
     for (const edge of edges) {
       const layout = layoutOf(edge, main, style);
       this.wall(building, edge, layout, floor);
       if (style.relief > 0) this.relief(building, edge, layout, floor, floors);
+    }
+    if (building.own && this.fine.index.length > from) {
+      const x = ring.reduce((sum, p) => sum + p[0], 0) / ring.length,
+        z = ring.reduce((sum, p) => sum + p[1], 0) / ring.length,
+        reach = Math.max(...ring.map((p) => Math.hypot(p[0] - x, p[1] - z))) + 1.5,
+        half = (top - building.foot) / 2 + 1;
+      this.lots.push({
+        from,
+        to: this.fine.index.length,
+        around: new Sphere(new Vector3(x, building.foot + half, z), Math.hypot(reach, half)),
+      });
     }
     if (body) for (const sign of building.signs ?? []) this.boards.add(sign, base, floor, body);
     this.coping(edges, top, style.trim, body);
@@ -257,7 +280,7 @@ export class FacadeBuilder {
     const { foot, base, top, style, body } = building,
       [left, , right] = this.ends(edge),
       { relief } = style,
-      detailed = body === null;
+      detailed = building.own === true;
     if (edge.length < 1.6) return;
     const put = (
       from: number,
@@ -449,7 +472,7 @@ export class FacadeBuilder {
     const { ring, top, style, body, seed } = building,
       right: XY = [main.normal[1], -main.normal[0]],
       height = top - building.base,
-      want = body ? 1 : Math.max(1, Math.min(4, Math.round(main.length / 26))),
+      want = building.own ? Math.max(1, Math.min(4, Math.round(main.length / 26))) : 1,
       spots: { readonly p: XY; readonly room: number }[] = [];
     const xs = ring.map((p) => p[0]),
       zs = ring.map((p) => p[1]),
@@ -576,6 +599,21 @@ export class FacadeBuilder {
       mesh.castShadow = part !== "facade-relief";
       mesh.receiveShadow = true;
       group.add(mesh);
+      if (part !== "facade-relief" || this.lots.length < 2) continue;
+      // The same vertices, drawn one building at a time while only a few are in view.
+      showBelow(mesh, FAR);
+      for (const lot of this.lots) {
+        const own = new BufferGeometry();
+        for (const [name, attribute] of Object.entries(geometry.attributes))
+          own.setAttribute(name, attribute);
+        own.setIndex(this.fine.index.slice(lot.from, lot.to));
+        own.boundingSphere = lot.around;
+        const near = new Mesh(own, material);
+        near.name = part;
+        near.receiveShadow = true;
+        hideBelow(near, FAR);
+        group.add(near);
+      }
     }
     const signs = this.numbers(palette);
     if (signs) group.add(signs);
@@ -587,9 +625,13 @@ export class FacadeBuilder {
     if (this.signs.length === 0 || typeof document === "undefined") return null;
     const texts = [...new Set(this.signs.map((sign) => sign.text))],
       canvas = document.createElement("canvas"),
-      row = 96;
-    canvas.width = 256;
-    canvas.height = Math.min(4096, row * texts.length);
+      row = 96,
+      wide = 256,
+      // Names stand side by side once there are many: a picture cannot be taller than 4096.
+      columns = Math.ceil(texts.length / 40),
+      rows = Math.ceil(texts.length / columns);
+    canvas.width = wide * columns;
+    canvas.height = row * rows;
     const c = canvas.getContext("2d");
     if (!c) return null;
     c.fillStyle = "#ffffff";
@@ -597,7 +639,12 @@ export class FacadeBuilder {
     c.textAlign = "center";
     c.textBaseline = "middle";
     texts.forEach((text, i) => {
-      c.fillText(text, 128, row * (i + 0.54), 250);
+      c.fillText(
+        text,
+        wide * ((i % columns) + 0.5),
+        row * (Math.floor(i / columns) + 0.54),
+        wide - 6,
+      );
     });
     const quads = new Quads(),
       uv: number[] = [],
@@ -607,10 +654,13 @@ export class FacadeBuilder {
       if (!a || !b || !d || !e) continue;
       quads.quad(a, b, d, e, n, white, body);
       const i = texts.indexOf(text),
-        half = Math.min(0.5, (0.62 * text.length * row) / 256 / 2 + 0.02),
-        low = 1 - (row * (i + 0.92)) / canvas.height,
-        high = 1 - (row * (i + 0.12)) / canvas.height;
-      uv.push(0.5 - half, low, 0.5 + half, low, 0.5 + half, high, 0.5 - half, high);
+        line = Math.floor(i / columns),
+        half = Math.min(0.5, (0.62 * text.length * row) / wide / 2 + 0.02),
+        left = ((i % columns) + 0.5 - half) / columns,
+        right = ((i % columns) + 0.5 + half) / columns,
+        low = 1 - (row * (line + 0.92)) / canvas.height,
+        high = 1 - (row * (line + 0.12)) / canvas.height;
+      uv.push(left, low, right, low, right, high, left, high);
     }
     const geometry = quads.geometry();
     geometry.setAttribute("uv", new Float32BufferAttribute(uv, 2));

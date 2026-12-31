@@ -20,7 +20,7 @@ import type { IslandPalette } from "./palettes";
 export const KIT_URL = "/models/village-kit.glb";
 // Parked cars, signals and shopfront things, from art/blender/build_street.py.
 export const STREET_KIT_URL = "/models/street.glb";
-type KitPiece = {
+export type KitPiece = {
   readonly geometry: BufferGeometry;
   readonly slot: string;
 };
@@ -179,6 +179,10 @@ export class VillageKit {
   }
   has(name: string): boolean {
     return this.parts.has(name);
+  }
+  // The shapes of a part, one per material slot. They belong to the kit: clone before use.
+  pieces(name: string): readonly KitPiece[] {
+    return this.parts.get(name) ?? [];
   }
   // One instanced mesh per material of the part. Geometry is cloned so island disposal stays local.
   // `colors` paints the slot named "paint", one colour per instance. Below `least` pixels per

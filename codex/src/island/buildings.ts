@@ -2,13 +2,17 @@ import {
   BoxGeometry,
   ExtrudeGeometry,
   Group,
+  InstancedBufferAttribute,
   InstancedMesh,
+  type Matrix4,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   Object3D,
 } from "three";
 import { facadeEdges } from "../scene/facade-geometry";
 import type { SpatialBuilding, SpatialWorld } from "../spatial/types";
+import { type CutBody, cutBody } from "./cutaway";
 import { FacadeBuilder, seedOf } from "./facade";
 import { coreStyle, eraOf } from "./facade-style";
 import { kitMaterials, type VillageKit } from "./kit";
@@ -16,21 +20,16 @@ import { footprintShape } from "./land";
 import type { IslandPalette } from "./palettes";
 import { buildingBase, buildingCenter, HEIGHT_SCALE } from "./site";
 
+// A plain block with a grid of windows, for the pages that draw without the village kit.
 export function islandBuilding(
   building: SpatialBuilding,
   world: SpatialWorld,
   palette: IslandPalette,
-  kit: VillageKit | null = null,
-  year: number | null = null,
 ): Group {
   const group = new Group();
   group.name = building.id;
   group.userData.buildingId = building.id;
   group.position.y = buildingBase(world, building);
-  if (kit) {
-    facadeBuilding(group, building, palette, kit, year);
-    return group;
-  }
   const height = building.height * HEIGHT_SCALE;
   const shape = footprintShape(building.ring);
   const geometry = new ExtrudeGeometry(shape, {
@@ -115,38 +114,95 @@ export function islandBuilding(
   return group;
 }
 
-// The village version: walls with real floor counts, modelled piers and floor lines, a roof
-// with a parapet, and the building's own number. Windows and colours are staging.
-function facadeBuilding(
-  group: Group,
-  building: SpatialBuilding,
-  palette: IslandPalette,
-  kit: VillageKit,
-  year: number | null,
-): void {
-  const height = building.height * HEIGHT_SCALE,
-    builder = new FacadeBuilder(),
-    center = buildingCenter(building);
-  builder.add({
-    ring: building.ring,
-    foot: -1.2,
-    base: 0,
-    top: height,
-    style: coreStyle(eraOf(year, height), palette),
-    seed: seedOf(center[0], center[1]),
-    name: building.name,
-    body: null,
-  });
-  group.add(builder.finish(palette, "facade"));
+// Where the entrance stands: the middle of the longest wall, if that wall is long enough.
+function doorOf(building: SpatialBuilding, base: number): Matrix4 | null {
   const longest = [...facadeEdges(building.ring)].sort((a, b) => b.length - a.length)[0];
-  if (!longest || longest.length < 9) return;
+  if (!longest || longest.length < 9) return null;
   const door = new Object3D();
   door.position.set(
     longest.center[0] + longest.normal[0] * 0.34,
-    0,
+    base,
     longest.center[1] + longest.normal[1] * 0.34,
   );
   door.rotation.y = Math.atan2(longest.normal[0], longest.normal[1]);
   door.updateMatrix();
-  group.add(kit.instances("entrance", [door.matrix], kitMaterials(palette)));
+  return door.matrix;
+}
+// The village version: walls with real floor counts, modelled piers and floor lines, a roof
+// with a parapet, the building's own number and an entrance. Windows and colours are staging.
+// Every building of the complex goes into the same handful of meshes: drawn one by one a
+// building takes ten draw calls, and a large complex has more than eighty. Each vertex and each
+// entrance knows its building, so they are still cut away one at a time while someone is
+// followed, and an unseen block per building answers taps and gives the building's place.
+export function islandBuildings(
+  buildings: readonly SpatialBuilding[],
+  world: SpatialWorld,
+  palette: IslandPalette,
+  kit: VillageKit,
+  year: number | null,
+): Group {
+  const group = new Group(),
+    builder = new FacadeBuilder(),
+    unseen = new MeshBasicMaterial(),
+    doors: { readonly matrix: Matrix4; readonly body: CutBody }[] = [];
+  group.name = "island-buildings";
+  for (const building of buildings) {
+    const base = buildingBase(world, building),
+      height = building.height * HEIGHT_SCALE,
+      center = buildingCenter(building),
+      body = cutBody(building.ring, base);
+    builder.add({
+      ring: building.ring,
+      foot: base - 1.2,
+      base,
+      top: base + height,
+      style: coreStyle(eraOf(year, height), palette),
+      seed: seedOf(center[0], center[1]),
+      name: building.name,
+      body,
+      own: true,
+    });
+    const geometry = new ExtrudeGeometry(footprintShape(building.ring), {
+      depth: height,
+      bevelEnabled: false,
+      steps: 1,
+    });
+    geometry.rotateX(-Math.PI / 2);
+    const block = new Mesh(geometry, unseen);
+    block.name = building.id;
+    block.userData.buildingId = building.id;
+    block.position.y = base;
+    block.visible = false;
+    group.add(block);
+    const matrix = doorOf(building, base);
+    if (matrix) doors.push({ matrix, body });
+  }
+  const facade = builder.finish(palette, "facade");
+  // The blocks answer taps, so a tap need not be tried against every wall of the complex.
+  facade.traverse((object) => {
+    if (object instanceof Mesh) object.raycast = () => undefined;
+  });
+  group.add(facade);
+  const entrances = new Group(),
+    materials = kitMaterials(palette);
+  entrances.name = "kit-entrance";
+  for (const piece of doors.length > 0 ? kit.pieces("entrance") : []) {
+    const material = materials.get(piece.slot);
+    if (!material) continue;
+    const geometry = piece.geometry.clone();
+    geometry.setAttribute(
+      "cutBody",
+      new InstancedBufferAttribute(new Float32Array(doors.flatMap((door) => door.body)), 4),
+    );
+    const mesh = new InstancedMesh(geometry, material, doors.length);
+    doors.forEach((door, i) => {
+      mesh.setMatrixAt(i, door.matrix);
+    });
+    mesh.castShadow = piece.slot !== "glass" && piece.slot !== "lamp";
+    mesh.receiveShadow = true;
+    mesh.raycast = () => undefined;
+    entrances.add(mesh);
+  }
+  group.add(entrances);
+  return group;
 }

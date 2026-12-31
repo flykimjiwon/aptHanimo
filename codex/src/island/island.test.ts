@@ -1,13 +1,23 @@
 import { expect, test } from "bun:test";
-import { Box3, InstancedMesh, Vector3 } from "three";
+import {
+  Box3,
+  BoxGeometry,
+  Group,
+  InstancedMesh,
+  Mesh,
+  MeshStandardMaterial,
+  Vector3,
+} from "three";
 import { z } from "zod";
 import { disposeGroup } from "../scene/materials";
 import { parseSpatial } from "../spatial/load";
 import type { XY } from "../spatial/types";
-import { islandBuilding } from "./buildings";
+import { islandBuilding, islandBuildings } from "./buildings";
 import { disposeIsland } from "./dispose";
 import { islandGarden } from "./garden";
+import { VillageKit } from "./kit";
 import { islandLand } from "./land";
+import { applyLevels } from "./levels";
 import { PALETTES } from "./palettes";
 import {
   HEIGHT_SCALE,
@@ -60,6 +70,59 @@ test("island outline is the source Xi boundary in the original metre coordinate 
   expect(core).toHaveLength(7);
   for (const building of core)
     for (const p of building.ring) expect(insideRing(p) || ringClearance(p) < 0.1).toBe(true);
+});
+
+test("the complex's buildings share a few meshes, and each keeps an unseen block for taps", () => {
+  const part = new Group(),
+    root = new Group(),
+    door = new Mesh(new BoxGeometry(2, 3, 1), new MeshStandardMaterial());
+  door.material.name = "wall";
+  part.name = "entrance";
+  root.add(part.add(door));
+  const group = islandBuildings(core, world, PALETTES.garden, new VillageKit(root), 2017),
+    blocks = group.children.filter((child) => typeof child.userData.buildingId === "string"),
+    named = (name: string): Mesh[] => {
+      const found: Mesh[] = [];
+      group.traverse((object) => {
+        if (object instanceof Mesh && object.name === name) found.push(object);
+      });
+      return found;
+    },
+    triangles = (mesh: Mesh | undefined): number => (mesh?.geometry.index?.count ?? 0) / 3;
+  expect(blocks.map((block) => block.userData.buildingId)).toEqual(core.map((b) => b.id));
+  expect(blocks.some((block) => block.visible)).toBe(false);
+  core.forEach((building, i) => {
+    const block = blocks[i];
+    if (!block) throw new Error("missing block");
+    const box = new Box3().setFromObject(block);
+    expect(box.max.y - box.min.y).toBeCloseTo(building.height * HEIGHT_SCALE, 3);
+    expect(group.getObjectByName(building.id)).toBe(block);
+  });
+  expect(named("facade-walls")).toHaveLength(1);
+  expect(named("facade-trim")).toHaveLength(1);
+  // Every vertex says which building it belongs to, so one can be cut away without the others.
+  expect(named("facade-walls")[0]?.geometry.getAttribute("cutBody")).toBeDefined();
+  // Piers and floor lines: once for the whole complex, and once more building by building.
+  const [whole, ...own] = named("facade-relief");
+  expect(own).toHaveLength(core.length);
+  expect(own.reduce((sum, mesh) => sum + triangles(mesh), 0)).toBe(triangles(whole));
+  expect(
+    own.every(
+      (mesh) => mesh.geometry.getAttribute("position") === whole?.geometry.getAttribute("position"),
+    ),
+  ).toBe(true);
+  const shown = (scale: number): readonly [boolean | undefined, number] => {
+    applyLevels(group, scale);
+    return [whole?.visible, own.filter((mesh) => mesh.visible).length];
+  };
+  expect(shown(40)).toEqual([false, core.length]);
+  expect(shown(2)).toEqual([true, 0]);
+  const doors = group.getObjectByName("kit-entrance")?.children[0];
+  if (!(doors instanceof InstancedMesh)) throw new Error("missing entrances");
+  expect(doors.count).toBeGreaterThan(0);
+  expect(doors.count).toBeLessThanOrEqual(core.length);
+  expect(doors.geometry.getAttribute("cutBody").count).toBe(doors.count);
+  disposeIsland(group);
 });
 
 test("island scenery is finite and keeps all source geometry immutable in every palette", () => {
